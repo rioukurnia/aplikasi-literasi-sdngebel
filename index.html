@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Literasi Ceria SD (Kelas 1 - 6)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Firebase SDK (Compat CDN untuk single-file HTML) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #fce7f3 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 9999;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 p-3 sm:p-6">
+
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Custom Confirm/Alert Modal -->
+    <div id="custom-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center fade-in">
+            <div id="modal-icon" class="text-5xl mb-3">ℹ️</div>
+            <h3 id="modal-title" class="text-xl font-bold text-slate-800 mb-2">Informasi</h3>
+            <p id="modal-message" class="text-slate-600 text-sm mb-5"></p>
+            <button onclick="closeModal()" class="w-full py-2.5 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl transition">Mengerti</button>
+        </div>
+    </div>
+
+    <div class="max-w-5xl mx-auto">
+
+        <!-- ======================== LOGIN SCREEN ======================== -->
+        <div id="login-screen" class="max-w-md mx-auto mt-4 sm:mt-10 fade-in">
+            <div class="bg-white/95 backdrop-blur rounded-3xl shadow-xl border-4 border-white overflow-hidden">
+                <div class="bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-500 p-6 text-center text-white">
+                    <div class="text-6xl mb-2 drop-shadow">📚✨</div>
+                    <h1 class="text-3xl font-bold tracking-wide">Literasi Ceria SD</h1>
+                    <p class="text-sky-100 text-sm mt-1">Belajar Membaca & Kuis 5W+1H (Kelas 1 – 6)</p>
+                </div>
+
+                <!-- Role Tabs -->
+                <div class="grid grid-cols-3 bg-slate-100 p-1.5 gap-1 m-4 rounded-2xl">
+                    <button id="tab-siswa" onclick="switchLoginTab('siswa')" class="py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-sky-600 shadow transition">🎒 Siswa</button>
+                    <button id="tab-ortu" onclick="switchLoginTab('ortu')" class="py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition">👨‍👩‍👧 Orang Tua</button>
+                    <button id="tab-guru" onclick="switchLoginTab('guru')" class="py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition">👩‍🏫 Guru</button>
+                </div>
+
+                <div class="px-6 pb-6">
+                    <!-- Form Login Siswa -->
+                    <form id="form-siswa" onsubmit="handleLoginSiswa(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">NISN (10 Digit)</label>
+                            <input type="text" id="siswa-nisn" required minlength="10" maxlength="10" pattern="\d{10}" placeholder="Contoh: 0123456789" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap</label>
+                            <input type="text" id="siswa-nama" required placeholder="Contoh: Budi Santoso" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Kelas</label>
+                            <select id="siswa-kelas" required class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-sky-500 focus:outline-none text-sm bg-white">
+                                <option value="1">Kelas 1 SD</option>
+                                <option value="2">Kelas 2 SD</option>
+                                <option value="3">Kelas 3 SD</option>
+                                <option value="4">Kelas 4 SD</option>
+                                <option value="5">Kelas 5 SD</option>
+                                <option value="6">Kelas 6 SD</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-600 hover:to-indigo-600 text-white font-bold rounded-xl shadow-lg shadow-sky-200 transition active:scale-95">
+                            Masuk & Mulai Belajar 🚀
+                        </button>
+                    </form>
+
+                    <!-- Form Login Orang Tua -->
+                    <form id="form-ortu" onsubmit="handleLoginOrtu(event)" class="hidden space-y-3.5">
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+                            💡 Masukkan <strong>10 digit NISN anak</strong> untuk memantau nilai kuis, peringkat kelas, dan riwayat bacaan.
+                            <div class="mt-1 font-semibold">NISN Demo: 0123456781, 0123456782, 0123456783, 0123456784</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">NISN Anak (10 Digit)</label>
+                            <input type="text" id="ortu-nisn" required minlength="10" maxlength="10" pattern="\d{10}" placeholder="Contoh: 0123456781" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-amber-500 focus:outline-none text-sm">
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold rounded-xl shadow-lg shadow-amber-200 transition active:scale-95">
+                            Lihat Rekap Nilai Anak 👨‍👩‍👧
+                        </button>
+                    </form>
+
+                    <!-- Form Login Guru -->
+                    <form id="form-guru" onsubmit="handleLoginGuru(event)" class="hidden space-y-3.5">
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-800">
+                            🔑 Akun Demo Guru:<br>
+                            Username: <strong>guru</strong> | Password: <strong>guru123</strong>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Username</label>
+                            <input type="text" id="guru-username" required placeholder="guru" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-500 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+                            <input type="password" id="guru-password" required placeholder="•••••••" class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-500 focus:outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Kelas yang Diampu</label>
+                            <select id="guru-kelas" required class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-200 focus:border-purple-500 focus:outline-none text-sm bg-white">
+                                <option value="all">Semua Kelas (Admin / Kepala Sekolah)</option>
+                                <option value="1">Wali Kelas 1 SD</option>
+                                <option value="2">Wali Kelas 2 SD</option>
+                                <option value="3">Wali Kelas 3 SD</option>
+                                <option value="4">Wali Kelas 4 SD</option>
+                                <option value="5">Wali Kelas 5 SD</option>
+                                <option value="6">Wali Kelas 6 SD</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-purple-200 transition active:scale-95">
+                            Masuk Dashboard Guru 👩‍🏫
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================== SISWA APP ======================== -->
+        <div id="siswa-app" class="hidden fade-in">
+            <!-- Header Siswa -->
+            <div class="bg-white rounded-3xl shadow-md p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-3 border-2 border-sky-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-100 flex items-center justify-center text-2xl">🎒</div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 leading-tight" id="siswa-header-nama">Siswa</h2>
+                        <p class="text-xs text-slate-500" id="siswa-header-info">Kelas - • NISN -</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="showSiswaHome()" class="px-3.5 py-2 rounded-xl bg-sky-50 text-sky-600 font-bold text-xs hover:bg-sky-100 transition">🏠 Beranda</button>
+                    <button onclick="logout()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 transition">Keluar</button>
+                </div>
+            </div>
+
+            <!-- Beranda Siswa -->
+            <div id="siswa-home">
+                <div class="mb-4 flex items-center justify-between flex-wrap gap-2">
+                    <h3 class="text-xl font-bold text-slate-800">📖 Pilihan Cerita Untukmu</h3>
+                    <span class="text-xs font-bold bg-amber-100 text-amber-700 px-3 py-1 rounded-full" id="siswa-kelas-badge">Kelas 1 SD</span>
+                </div>
+                <div id="siswa-story-list" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+
+                <!-- Peringkat Kelasku -->
+                <div class="bg-white rounded-3xl shadow-md p-5 border-2 border-amber-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-lg font-bold text-slate-800">🏆 Peringkat Kelasku</h3>
+                        <span class="text-xs text-slate-500">Berdasarkan rata-rata nilai kuis</span>
+                    </div>
+                    <div id="siswa-ranking-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- Baca Cerita -->
+            <div id="siswa-story-view" class="hidden">
+                <button onclick="showSiswaHome()" class="mb-4 px-4 py-2 bg-white rounded-xl shadow text-sm font-bold text-slate-600 hover:bg-slate-50 transition">⬅ Kembali ke Daftar Cerita</button>
+                <div class="bg-white rounded-3xl shadow-lg p-6 sm:p-8 border-2 border-sky-100">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span id="story-view-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700"></span>
+                        <div class="flex gap-2">
+                            <button onclick="speakStory()" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-700 font-bold text-xs hover:bg-emerald-200 transition">🔊 Bacakan</button>
+                            <button onclick="stopSpeech()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs hover:bg-slate-200 transition">⏹ Stop</button>
+                        </div>
+                    </div>
+                    <div class="text-center my-4">
+                        <div id="story-view-emoji" class="text-6xl sm:text-7xl mb-2">📖</div>
+                        <h2 id="story-view-title" class="text-2xl sm:text-3xl font-bold text-slate-800"></h2>
+                    </div>
+                    <div id="story-view-content" class="bg-amber-50/70 border-l-4 border-amber-400 rounded-2xl p-5 sm:p-6 text-base sm:text-lg leading-relaxed text-slate-700 mb-6 whitespace-pre-line"></div>
+                    <button onclick="startQuiz()" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-bold text-lg rounded-2xl shadow-lg shadow-emerald-200 transition active:scale-95">
+                        Mulai Kuis 5W+1H 🚀
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kuis -->
+            <div id="siswa-quiz-view" class="hidden">
+                <div class="bg-white rounded-3xl shadow-lg p-6 sm:p-8 border-2 border-indigo-100">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="quiz-progress-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700"></span>
+                        <span id="quiz-tag-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700"></span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-5">
+                        <div id="quiz-progress-bar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <div id="quiz-visual" class="text-5xl text-center mb-3">❓</div>
+                    <h3 id="quiz-question" class="text-xl font-bold text-slate-800 text-center mb-6"></h3>
+                    <div id="quiz-options" class="grid grid-cols-1 gap-3"></div>
+                    <div id="quiz-feedback" class="mt-4 text-center font-bold text-sm min-h-[24px]"></div>
+                    <button id="quiz-next-btn" onclick="nextQuestion()" class="hidden w-full mt-4 py-3 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-xl shadow transition">
+                        Pertanyaan Berikutnya ➡
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hasil Kuis -->
+            <div id="siswa-result-view" class="hidden">
+                <div class="bg-white rounded-3xl shadow-lg p-8 text-center border-2 border-emerald-100 max-w-lg mx-auto">
+                    <div class="text-7xl mb-3">🎉</div>
+                    <h2 class="text-2xl font-bold text-slate-800">Kuis Selesai!</h2>
+                    <p id="result-story-title" class="text-sm text-slate-500 mb-4"></p>
+                    <div id="result-score" class="text-6xl font-bold text-sky-600 my-4">0</div>
+                    <p id="result-detail" class="text-sm font-semibold text-slate-600 mb-2"></p>
+                    <p id="result-message" class="text-base font-bold text-emerald-600 mb-6"></p>
+                    <button onclick="showSiswaHome()" class="w-full py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl shadow transition">
+                        Kembali ke Daftar Cerita
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================== ORANG TUA APP ======================== -->
+        <div id="ortu-app" class="hidden fade-in">
+            <div class="bg-white rounded-3xl shadow-md p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-3 border-2 border-amber-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl">👨‍👩‍👧</div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">Portal Orang Tua</h2>
+                        <p class="text-xs text-slate-500" id="ortu-header-nisn">NISN Anak: -</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 transition">Keluar</button>
+            </div>
+
+            <div id="ortu-content"></div>
+        </div>
+
+        <!-- ======================== GURU DASHBOARD ======================== -->
+        <div id="guru-app" class="hidden fade-in">
+            <!-- Header Guru -->
+            <div class="bg-white rounded-3xl shadow-md p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-3 border-2 border-purple-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-purple-100 flex items-center justify-center text-2xl">👩‍🏫</div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            Dashboard Guru
+                            <span id="guru-kelas-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-700">Semua Kelas</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> LIVE
+                            </span>
+                        </h2>
+                        <p class="text-xs text-slate-500">Pemantauan Nilai Real-Time, Riwayat Bacaan & Kelola Soal</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 transition">Keluar</button>
+            </div>
+
+            <!-- Tabs Guru -->
+            <div class="flex flex-wrap gap-2 mb-5">
+                <button onclick="switchGuruTab('rekap')" id="gtab-rekap" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-purple-600 text-white shadow transition">📊 Rekap Nilai Live</button>
+                <button onclick="switchGuruTab('bacaan')" id="gtab-bacaan" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">📖 Riwayat Bacaan</button>
+                <button onclick="switchGuruTab('ranking')" id="gtab-ranking" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">🏆 Ranking Kelas</button>
+                <button onclick="switchGuruTab('siswa')" id="gtab-siswa" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">👨‍🎓 Data Siswa</button>
+                <button onclick="switchGuruTab('tambah')" id="gtab-tambah" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">➕ Tambah Cerita & Soal</button>
+            </div>
+
+            <!-- Tab 1: Rekap Nilai -->
+            <div id="gpanel-rekap">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500 font-semibold">Total Pengerjaan</p>
+                        <p id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500 font-semibold">Rata-rata Nilai</p>
+                        <p id="stat-avg" class="text-2xl font-bold text-sky-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500 font-semibold">Nilai Tertinggi</p>
+                        <p id="stat-max" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500 font-semibold">Jumlah Siswa</p>
+                        <p id="stat-siswa" class="text-2xl font-bold text-purple-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl shadow p-5 border border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div class="flex flex-wrap gap-2 flex-1">
+                            <input type="text" id="filter-search" oninput="renderGuruRekap()" placeholder="Cari Nama / NISN..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-purple-500 focus:outline-none">
+                            <select id="filter-kelas" onchange="renderGuruRekap()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                <option value="all">Semua Kelas</option>
+                                <option value="1">Kelas 1</option>
+                                <option value="2">Kelas 2</option>
+                                <option value="3">Kelas 3</option>
+                                <option value="4">Kelas 4</option>
+                                <option value="5">Kelas 5</option>
+                                <option value="6">Kelas 6</option>
+                            </select>
+                        </div>
+                        <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow transition">⬇ Export CSV</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                                <tr>
+                                    <th class="p-3 rounded-l-xl">Waktu</th>
+                                    <th class="p-3">NISN</th>
+                                    <th class="p-3">Nama Siswa</th>
+                                    <th class="p-3">Kelas</th>
+                                    <th class="p-3">Judul Cerita</th>
+                                    <th class="p-3 rounded-r-xl text-right">Nilai</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rekap-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Riwayat Bacaan (Daftar ke Bawah) -->
+            <div id="gpanel-bacaan" class="hidden">
+                <div class="bg-white rounded-3xl shadow p-5 border border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <h3 class="text-lg font-bold text-slate-800">📖 Daftar Riwayat Bacaan Siswa</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <input type="text" id="bacaan-search" oninput="renderGuruBacaan()" placeholder="Cari Nama / Cerita..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-purple-500 focus:outline-none">
+                            <select id="bacaan-kelas" onchange="renderGuruBacaan()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                <option value="all">Semua Kelas</option>
+                                <option value="1">Kelas 1</option>
+                                <option value="2">Kelas 2</option>
+                                <option value="3">Kelas 3</option>
+                                <option value="4">Kelas 4</option>
+                                <option value="5">Kelas 5</option>
+                                <option value="6">Kelas 6</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="guru-bacaan-list" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Ranking Kelas -->
+            <div id="gpanel-ranking" class="hidden">
+                <div class="bg-white rounded-3xl shadow p-5 border border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <h3 class="text-lg font-bold text-slate-800">🏆 Peringkat Siswa Per Kelas</h3>
+                        <select id="ranking-kelas-select" onchange="renderGuruRanking()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-bold bg-white">
+                            <option value="1">Kelas 1 SD</option>
+                            <option value="2">Kelas 2 SD</option>
+                            <option value="3">Kelas 3 SD</option>
+                            <option value="4">Kelas 4 SD</option>
+                            <option value="5">Kelas 5 SD</option>
+                            <option value="6" selected>Kelas 6 SD</option>
+                        </select>
+                    </div>
+                    <div id="guru-ranking-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <!-- Tab 4: Tambah Cerita & Soal -->
+            <div id="gpanel-tambah" class="hidden">
+                <div class="bg-white rounded-3xl shadow p-6 border border-slate-100">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4">➕ Tambah Paket Cerita & Soal Baru</h3>
+                    <form onsubmit="handleAddStory(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
+                                <select id="new-grade" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                    <option value="1">Kelas 1</option>
+                                    <option value="2">Kelas 2</option>
+                                    <option value="3">Kelas 3</option>
+                                    <option value="4">Kelas 4</option>
+                                    <option value="5">Kelas 5</option>
+                                    <option value="6">Kelas 6</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Judul Cerita</label>
+                                <input type="text" id="new-title" required placeholder="Contoh: Legenda Lutung Kasarung" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Kategori</label>
+                                <input type="text" id="new-category" required placeholder="Cerita Rakyat / Fabel" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Emoji Visual</label>
+                                <input type="text" id="new-emoji" value="📚" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <label class="block text-xs font-bold text-slate-600">Isi Cerita</label>
+                                <div class="flex items-center gap-2">
+                                    <label for="import-story-pdf" class="cursor-pointer px-3 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition">
+                                        📄 Import Cerita dari PDF
+                                    </label>
+                                    <input type="file" id="import-story-pdf" accept=".pdf" onchange="handleImportStoryPdf(event)" class="hidden">
+                                    <span id="import-story-status" class="text-[11px] font-semibold text-rose-600"></span>
+                                </div>
+                            </div>
+                            <textarea id="new-text" required rows="5" placeholder="Tuliskan cerita di sini atau import langsung dari file PDF..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+                        </div>
+
+                        <div class="border-t pt-4">
+                            <!-- Import Soal dari Excel / PDF -->
+                            <div class="mb-4 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <div>
+                                        <h4 class="font-bold text-sm text-indigo-900">📥 Import Soal dari Excel atau PDF</h4>
+                                        <p class="text-[11px] text-indigo-700">Otomatis mengisi daftar soal di bawah dari file <strong>.xlsx, .xls, .csv</strong> atau <strong>.pdf</strong>.</p>
+                                    </div>
+                                    <button type="button" onclick="downloadExcelTemplate()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+                                        ⬇ Template Excel
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 mt-2">
+                                    <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv,.pdf" onchange="handleImportQuestions(event)" class="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
+                                    <span id="import-status" class="text-xs font-semibold text-indigo-700"></span>
+                                </div>
+                                <p class="text-[10px] text-slate-500 mt-2">
+                                    Format Excel: Kolom <code>Tag | Pertanyaan | A | B | C | D | Jawaban</code> (A/B/C/D atau 0-3).<br>
+                                    Format PDF: Tulis berurutan dengan pola <code>Pertanyaan?</code> diikuti baris <code>A. ...</code>, <code>B. ...</code>, <code>C. ...</code>, <code>D. ...</code>, <code>Jawaban: A</code>.
+                                </p>
+                            </div>
+
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="font-bold text-sm text-slate-700">Daftar Soal (5W+1H)</h4>
+                                <button type="button" onclick="addQuestionField()" class="px-3 py-1.5 rounded-lg bg-sky-100 text-sky-700 text-xs font-bold hover:bg-sky-200">+ Tambah Soal</button>
+                            </div>
+                            <div id="new-questions-container" class="space-y-4"></div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold rounded-xl shadow hover:opacity-95 transition">
+                            Simpan Paket Cerita & Soal 💾
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tab 5: Kelola Data Diri Siswa -->
+            <div id="gpanel-siswa" class="hidden">
+                <div class="bg-white rounded-3xl shadow p-6 border border-slate-100 mb-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h3 class="text-lg font-bold text-slate-800">👨‍🎓 Tambah Data Diri Siswa</h3>
+                        <button type="button" onclick="downloadSiswaExcelTemplate()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+                            ⬇ Template Excel
+                        </button>
+                    </div>
+
+                    <!-- Import Data Siswa dari Excel / PDF -->
+                    <div class="mb-5 p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200">
+                        <h4 class="font-bold text-sm text-indigo-900">📥 Import Data Siswa dari Excel atau PDF</h4>
+                        <p class="text-[11px] text-indigo-700 mt-0.5">Unggah file <strong>.xlsx, .xls, .csv</strong> atau <strong>.pdf</strong> untuk menambahkan banyak siswa sekaligus.</p>
+                        <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                            <input type="file" id="import-siswa-input" accept=".xlsx,.xls,.csv,.pdf" onchange="handleImportSiswa(event)" class="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700 cursor-pointer">
+                            <span id="import-siswa-status" class="text-xs font-semibold text-indigo-700"></span>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-2">
+                            Format Excel: Kolom <code>NISN | Nama Lengkap | Kelas | JK (L/P)</code>.<br>
+                            Format PDF: Satu baris per siswa, misal <code>0123456791 | Budi Santoso | 6 | L</code> atau dipisahkan spasi/tab.
+                        </p>
+                    </div>
+
+                    <form onsubmit="handleAddSiswa(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">NISN (10 Digit)</label>
+                            <input type="text" id="ds-nisn" required minlength="10" maxlength="10" pattern="\d{10}" placeholder="0123456790" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap</label>
+                            <input type="text" id="ds-nama" required placeholder="Nama siswa" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
+                            <select id="ds-kelas" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                <option value="1">Kelas 1 SD</option>
+                                <option value="2">Kelas 2 SD</option>
+                                <option value="3">Kelas 3 SD</option>
+                                <option value="4">Kelas 4 SD</option>
+                                <option value="5">Kelas 5 SD</option>
+                                <option value="6">Kelas 6 SD</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Kelamin</label>
+                            <select id="ds-jk" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                <option value="L">Laki-laki (L)</option>
+                                <option value="P">Perempuan (P)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-4 flex justify-end mt-1">
+                            <button type="submit" class="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold text-sm rounded-xl shadow hover:opacity-95 transition">
+                                + Simpan Data Siswa
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white rounded-3xl shadow p-5 border border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <h3 class="text-lg font-bold text-slate-800">📋 Daftar Siswa</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <input type="text" id="ds-search" oninput="renderGuruSiswa()" placeholder="Cari Nama / NISN..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-purple-500 focus:outline-none">
+                            <select id="ds-filter-kelas" onchange="renderGuruSiswa()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                <option value="all">Semua Kelas</option>
+                                <option value="1">Kelas 1</option>
+                                <option value="2">Kelas 2</option>
+                                <option value="3">Kelas 3</option>
+                                <option value="4">Kelas 4</option>
+                                <option value="5">Kelas 5</option>
+                                <option value="6">Kelas 6</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                                <tr>
+                                    <th class="p-3 rounded-l-xl">NISN</th>
+                                    <th class="p-3">Nama Lengkap</th>
+                                    <th class="p-3">Kelas</th>
+                                    <th class="p-3">L/P</th>
+                                    <th class="p-3 rounded-r-xl text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ds-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ======================== DATA DEFAULT ========================
+        const DEFAULT_STORIES = [
+            {
+                id: "k1-1", grade: 1, category: "Fabel Pendek", emoji: "⚽",
+                title: "Bola Merah Milik Raka",
+                text: "Pada pagi hari yang cerah, Raka bermain di halaman rumah. Ia membawa bola merah kesayangannya. Tiba-tiba, bola itu menggelinding ke balik semak. Raka merasa sedih karena takut bolanya hilang. Ia lalu meminta bantuan kakaknya untuk mencari bersama. Akhirnya, bola merah itu ketemu di dekat pot bunga.",
+                questions: [
+                    { tag: "Apa (What)", emoji: "🔴", q: "Apa warna bola kesayangan Raka?", options: ["Biru", "Merah", "Kuning", "Hijau"], answer: 1 },
+                    { tag: "Siapa (Who)", emoji: "🧒", q: "Siapa yang membantu Raka mencari bola?", options: ["Ayahnya", "Temannya", "Kakaknya", "Ibunya"], answer: 2 },
+                    { tag: "Di mana (Where)", emoji: "🏡", q: "Di mana Raka bermain?", options: ["Di sekolah", "Di halaman rumah", "Di kamar", "Di taman kota"], answer: 1 },
+                    { tag: "Kapan (When)", emoji: "🌅", q: "Kapan Raka bermain bola?", options: ["Malam hari", "Siang hari", "Pagi hari", "Sore hari"], answer: 2 },
+                    { tag: "Mengapa (Why)", emoji: "😢", q: "Mengapa Raka merasa sedih?", options: ["Ia jatuh", "Ia takut bolanya hilang", "Ia lapar", "Bolanya pecah"], answer: 1 },
+                    { tag: "Bagaimana (How)", emoji: "🤝", q: "Bagaimana cara Raka menemukan bolanya?", options: ["Membeli baru", "Menangis keras", "Meminta bantuan kakaknya", "Pulang ke rumah"], answer: 2 }
+                ]
+            },
+            {
+                id: "k1-2", grade: 1, category: "Fabel Pendek", emoji: "🐥",
+                title: "Anak Ayam yang Patuh",
+                text: "Di sebuah kebun, hiduplah anak ayam bernama Pipi. Pagi itu, ibu ayam berpesan agar Pipi tidak bermain terlalu jauh. Namun Pipi melihat kupu-kupu cantik dan mengejarnya. Saat sadar ia tersesat, Pipi segera berhenti dan berkicau memanggil ibunya. Ibu ayam mendengar suara Pipi dan membawanya pulang dengan selamat.",
+                questions: [
+                    { tag: "Apa (What)", emoji: "🦋", q: "Apa yang dikejar oleh Pipi?", options: ["Capung", "Kupu-kupu", "Belalang", "Semut"], answer: 1 },
+                    { tag: "Siapa (Who)", emoji: "🐔", q: "Siapa nama anak ayam dalam cerita?", options: ["Pipo", "Pipi", "Kiko", "Raka"], answer: 1 },
+                    { tag: "Di mana (Where)", emoji: "🌿", q: "Di mana Pipi tinggal?", options: ["Di kebun", "Di laut", "Di gua", "Di kota"], answer: 0 },
+                    { tag: "Kapan (When)", emoji: "☀️", q: "Kapan ibu ayam memberi pesan?", options: ["Malam itu", "Sore itu", "Pagi itu", "Siang itu"], answer: 2 },
+                    { tag: "Mengapa (Why)", emoji: "😟", q: "Mengapa Pipi tersesat?", options: ["Karena tidur", "Karena mengejar kupu-kupu", "Karena hujan", "Karena gelap"], answer: 1 },
+                    { tag: "Bagaimana (How)", emoji: "🗣️", q: "Bagaimana cara Pipi memanggil ibunya?", options: ["Melompat", "Berkicau", "Berenang", "Berlari"], answer: 1 }
+                ]
+            },
+            {
+                id: "k2-1", grade: 2, category: "Fabel", emoji: "🐰",
+                title: "Kelinci dan Wortel Manis",
+                text: "Di sebuah hutan kecil, hiduplah kelinci putih bernama Kiko. Suatu sore, Kiko menemukan kebun wortel di tepi sungai. Kiko sangat senang karena perutnya sedang lapar. Namun, ia melihat seekor tupai kecil juga kelaparan. Dengan tulus, Kiko membagi dua wortel terbesarnya agar mereka bisa makan bersama dengan gembira.",
+                questions: [
+                    { tag: "Apa (What)", emoji: "🥕", q: "Apa yang ditemukan oleh Kiko?", options: ["Kebun apel", "Kebun wortel", "Kolam ikan", "Sarang burung"], answer: 1 },
+                    { tag: "Siapa (Who)", emoji: "🐿️", q: "Siapa yang berbagi makanan dengan Kiko?", options: ["Tupai kecil", "Burung pipit", "Rusa", "Kura-kura"], answer: 0 },
+                    { tag: "Di mana (Where)", emoji: "🏞️", q: "Di mana kebun wortel itu berada?", options: ["Di atas gunung", "Di dalam gua", "Di tepi sungai", "Di tengah kota"], answer: 2 },
+                    { tag: "Kapan (When)", emoji: "🌇", q: "Kapan Kiko menemukan kebun wortel?", options: ["Pagi hari", "Siang bolong", "Suatu sore", "Tengah malam"], answer: 2 },
+                    { tag: "Mengapa (Why)", emoji: "❤️", q: "Mengapa Kiko membagi wortelnya?", options: ["Wortelnya pahit", "Melihat tupai juga kelaparan", "Ia sudah kenyang", "Disuruh ibunya"], answer: 1 },
+                    { tag: "Bagaimana (How)", emoji: "✂️", q: "Bagaimana cara Kiko berbagi wortel?", options: ["Melempar ke sungai", "Membagi dua wortel terbesarnya", "Menyembunyikannya", "Memberi kulitnya"], answer: 1 }
+                ]
+            },
+            {
+                id: "k3-1", grade: 3, category: "Cerita Rakyat", emoji: "🕊️",
+                title: "Semut dan Merpati yang Baik Hati",
+                text: "Suatu siang yang panas, seekor semut pergi ke tepi danau untuk minum. Malang, ia terpeleset dan jatuh ke air yang dalam. Seekor merpati di atas pohon melihat kejadian itu. Merpati segera memetik sehelai daun dan menjatuhkannya ke dekat semut. Semut pun naik ke daun itu dan berhasil menyelamatkan diri ke daratan.",
+                questions: [
+                    { tag: "Apa (What)", emoji: "🍃", q: "Apa yang dijatuhkan merpati untuk menolong semut?", options: ["Ranting kayu", "Sehelai daun", "Batu kecil", "Bunga"], answer: 1 },
+                    { tag: "Siapa (Who)", emoji: "🐜", q: "Siapa tokoh yang terpeleset ke dalam danau?", options: ["Merpati", "Belalang", "Semut", "Kupu-kupu"], answer: 2 },
+                    { tag: "Di mana (Where)", emoji: "🌊", q: "Di mana semut itu jatuh?", options: ["Di sungai", "Di danau", "Di kolam", "Di laut"], answer: 1 },
+                    { tag: "Kapan (When)", emoji: "☀️", q: "Kapan peristiwa itu terjadi?", options: ["Pagi yang dingin", "Malam yang gelap", "Siang yang panas", "Sore yang berangin"], answer: 2 },
+                    { tag: "Mengapa (Why)", emoji: "💧", q: "Mengapa semut pergi ke tepi danau?", options: ["Untuk berenang", "Untuk minum", "Untuk tidur", "Mencari teman"], answer: 1 },
+                    { tag: "Bagaimana (How)", emoji: "🚣", q: "Bagaimana semut bisa sampai ke daratan?", options: ["Berenang cepat", "Naik ke atas daun dari merpati", "Terbang", "Ditarik ikan"], answer: 1 }
+                ]
+            },
+            {
+                id: "k4-1", grade: 4, category: "Cerita Rakyat Nusantara", emoji: "🥒",
+                title: "Pesan Penting dari Timun Mas",
+                text: "Di sebuah desa di Jawa Tengah, hiduplah gadis pemberani bernama Timun Mas. Ketika raksasa bernama Buto Ijo datang menagih janji pada pagi hari, ibu Timun Mas memberikan empat bungkusan berisi biji mentimun, jarum, garam, dan terasi. Saat dikejar di hutan, Timun Mas menaburkan benda-benda itu satu per satu. Akhirnya, terasi yang dilempar berubah menjadi lautan lumpur panas sehingga raksasa tidak bisa lagi mengejarnya.",
+                questions: [
+                    { tag: "Apa (What)", emoji: "🌋", q: "Apa benda terakhir yang berubah menjadi lumpur panas?", options: ["Garam", "Jarum", "Biji mentimun", "Terasi"], answer: 3 },
+                    { tag: "Siapa (Who)", emoji: "👹", q: "Siapa nama raksasa yang mengejar Timun Mas?", options: ["Buto Ijo", "Bawang Putih", "Cindelaras", "Malin"], answer: 0 },
+                    { tag: "Di mana (Where)", emoji: "🗺️", q: "Di mana provinsi tempat Timun Mas tinggal?", options: ["Jawa Barat", "Jawa Tengah", "Bali", "Sumatra"], answer: 1 },
+                    { tag: "Kapan (When)", emoji: "🌅", q: "Kapan Buto Ijo datang menagih janji?", options: ["Tengah malam", "Sore hari", "Pagi hari", "Siang hari"], answer: 2 },
+                    { tag: "Mengapa (Why)", emoji: "🛡️", q: "Mengapa ibu memberikan empat bungkusan?", options: ["Bekal makan", "Melindungi diri dari raksasa", "Untuk dijual", "Untuk ditanam"], answer: 1 },
+                    { tag: "Bagaimana (How)", emoji: "🏃‍♀️", q: "Bagaimana cara Timun Mas menghentikan raksasa?", options: ["Bersembunyi", "Melawan pedang", "Menaburkan isi bungkusan satu per satu", "Lari ke kota"], answer: 2 }
+                ]
+            },
+            {
+                id: "k5-1", grade: 5, category: "Cerita Rakyat Nusantara", emoji: "🏞️",
+                title: "Danau Toba dan Janji Ayah",
+                text: "Dahulu kala di tanah Sumatra, seorang petani bernama Toba menikahi perempuan jelmaan ikan. Mereka memiliki seorang putra bernama Samosir. Suatu siang, Samosir diminta mengantar makanan ke ladang ayahnya, tetapi di tengah jalan ia merasa lapar dan memakan sebagian bekal itu. Toba sangat marah hingga lupa pada janjinya dan mengucapkan asal-usul Samosir. Seketika itu juga, langit menjadi gelap dan hujan turun sangat deras hingga menenggelamkan lembah menjadi danau luas.",
+                questions: [
+                    { tag: "Apa (What)", emoji: "🌧️", q: "Apa akibat dari kemarahan Toba yang melanggar janji?", options: ["Panen raya", "Hujan deras hingga terbentuk danau", "Rumah jadi emas", "Desa kering"], answer: 1 },
+                    { tag: "Siapa (Who)", emoji: "👦", q: "Siapa nama putra dari Toba?", options: ["Sangkuriang", "Samosir", "Malin", "Tangkuban"], answer: 1 },
+                    { tag: "Di mana (Where)", emoji: "🏝️", q: "Di mana kisah ini berlangsung?", options: ["Pulau Jawa", "Pulau Kalimantan", "Pulau Sumatra", "Pulau Sulawesi"], answer: 2 },
+                    { tag: "Kapan (When)", emoji: "🕛", q: "Kapan Samosir diminta mengantar makanan?", options: ["Pagi hari", "Suatu siang", "Malam hari", "Subuh"], answer: 1 },
+                    { tag: "Mengapa (Why)", emoji: "😡", q: "Mengapa Toba sangat marah kepada Samosir?", options: ["Merusak cangkul", "Memakan sebagian bekalnya", "Hilang di hutan", "Tidur lama"], answer: 1 },
+                    { tag: "Bagaimana (How)", emoji: "💧", q: "Bagaimana proses terbentuknya danau tersebut?", options: ["Gempa bumi", "Sungai dibendung", "Hujan deras menenggelamkan lembah", "Gunung meletus"], answer: 2 }
+                ]
+            },
+            {
+                id: "k6-1", grade: 6, category: "Sejarah & Fiksi Anak", emoji: "📚",
+                title: "Semangat Karang Taruna di Desa Sukamaju",
+                text: "Pada bulan Agustus lalu, pemuda Desa Sukamaju sepakat membangun taman baca di balai desa. Mereka menyadari bahwa banyak anak di desa itu kesulitan mendapatkan buku pelajaran dan cerita. Setiap akhir pekan, mereka bergotong royong mengecat dinding, merakit rak kayu, dan mengumpulkan donasi buku dari perantau. Melalui kerja sama yang kuat, taman baca tersebut akhirnya dibuka dan menjadi pusat belajar favorit bagi anak-anak desa. Ibu Rina sebagai kepala perpustakaan sukarela bahkan menambahkan sesi mendongeng setiap Minggu pagi.",
+                questions: [
+                    { tag: "Apa (What)", emoji: "🏠", q: "Apa yang dibangun oleh pemuda Desa Sukamaju?", options: ["Lapangan futsal", "Taman baca", "Pasar tradisional", "Jembatan desa"], answer: 1 },
+                    { tag: "Siapa (Who)", emoji: "👥", q: "Siapa yang memberikan donasi buku?", options: ["Para perantau", "Wisatawan asing", "Pedagang pasar", "Pemerintah kota"], answer: 0 },
+                    { tag: "Di mana (Where)", emoji: "📍", q: "Di mana taman baca tersebut didirikan?", options: ["Pinggir jalan", "Di balai desa", "Rumah kepala desa", "Dalam sekolah"], answer: 1 },
+                    { tag: "Kapan (When)", emoji: "📅", q: "Kapan para pemuda sepakat membangun taman baca?", options: ["Bulan Januari", "Bulan Agustus lalu", "Awal tahun depan", "Akhir Desember"], answer: 1 },
+                    { tag: "Mengapa (Why)", emoji: "💡", q: "Mengapa mereka membangun taman baca?", options: ["Lomba desa", "Banyak anak kesulitan mendapat buku", "Balai desa kosong", "Menjual buku"], answer: 1 },
+                    { tag: "Bagaimana (How)", emoji: "🤝", q: "Bagaimana cara para pemuda menyelesaikan pembangunannya?", options: ["Membayar tukang", "Bergotong royong setiap akhir pekan", "Sendirian", "Menunggu proyek"], answer: 1 },
+                    { tag: "Siapa (Who)", emoji: "👩‍🏫", q: "Siapa kepala perpustakaan sukarela di taman baca itu?", options: ["Ibu Sari", "Ibu Rina", "Ibu Dewi", "Ibu Ani"], answer: 1 },
+                    { tag: "Apa (What)", emoji: "🎤", q: "Apa kegiatan tambahan setiap Minggu pagi?", options: ["Olahraga", "Sesi mendongeng", "Lomba melukis", "Bazar makanan"], answer: 1 },
+                    { tag: "Kapan (When)", emoji: "🗓️", q: "Kapan sesi mendongeng dilaksanakan?", options: ["Sabtu malam", "Jumat sore", "Minggu pagi", "Senin pagi"], answer: 2 },
+                    { tag: "Mengapa (Why)", emoji: "🌟", q: "Nilai luhur apa yang paling menonjol dari cerita tersebut?", options: ["Individualisme", "Gotong royong dan kepedulian", "Persaingan", "Kemewahan"], answer: 1 }
+                ]
+            },
+            {
+                id: "k6-2", grade: 6, category: "Cerita Rakyat Nusantara", emoji: "⛵",
+                title: "Legenda Malin Kundang dan Pesan Berbakti",
+                text: "Di pesisir Pantai Air Manis, Sumatra Barat, hiduplah seorang ibu miskin bernama Mande Rubayah bersama putranya, Malin Kundang. Ketika beranjak dewasa, Malin merantau ke negeri seberang demi memperbaiki nasib. Bertahun-tahun kemudian, ia pulang dengan kapal megah dan istri yang kaya raya. Namun, saat sang ibu datang memeluknya dengan penuh rindu di dermaga, Malin merasa malu dan tidak mau mengakui ibunya di hadapan istrinya. Karena sangat sedih dan terluka hatinya, sang ibu berdoa memohon keadilan. Seketika badai besar datang dan mengutuk Malin Kundang beserta kapalnya menjadi batu di tepi pantai.",
+                questions: [
+                    { tag: "Apa (What)", emoji: "🪨", q: "Apa yang terjadi pada Malin Kundang setelah ibunya berdoa?", options: ["Kembali kaya", "Berubah menjadi batu", "Pergi berlayar lagi", "Menjadi raja"], answer: 1 },
+                    { tag: "Siapa (Who)", emoji: "👩", q: "Siapa nama ibu Malin Kundang?", options: ["Mande Rubayah", "Dayang Sumbi", "Nyi Roro", "Bawang Merah"], answer: 0 },
+                    { tag: "Di mana (Where)", emoji: "🏖️", q: "Di mana latar tempat legenda ini terjadi?", options: ["Pantai Parangtritis", "Pantai Air Manis, Sumatra Barat", "Pantai Kuta", "Pantai Losari"], answer: 1 },
+                    { tag: "Kapan (When)", emoji: "⏳", q: "Kapan Malin Kundang kembali ke kampung halaman?", options: ["Seminggu kemudian", "Bertahun-tahun kemudian", "Esok hari", "Bulan depan"], answer: 1 },
+                    { tag: "Mengapa (Why)", emoji: "😔", q: "Mengapa Malin Kundang tidak mau mengakui ibunya?", options: ["Tidak ingat wajahnya", "Merasa malu di hadapan istrinya", "Takut dimarahi", "Sibuk bekerja"], answer: 1 },
+                    { tag: "Bagaimana (How)", emoji: "🚢", q: "Bagaimana keadaan Malin saat kembali dari perantauan?", options: ["Miskin", "Membawa kapal megah dan istri kaya", "Sakit-sakitan", "Sendirian berjalan"], answer: 1 },
+                    { tag: "Mengapa (Why)", emoji: "🌍", q: "Mengapa Malin Kundang awalnya merantau?", options: ["Berwisata", "Memperbaiki nasib hidup", "Mencari ayah", "Menghindari tugas"], answer: 1 },
+                    { tag: "Di mana (Where)", emoji: "⚓", q: "Di mana Mande Rubayah bertemu dengan Malin?", options: ["Di pasar", "Di dermaga", "Di rumah", "Di hutan"], answer: 1 },
+                    { tag: "Apa (What)", emoji: "⛈️", q: "Apa bencana alam yang mengiringi kutukan tersebut?", options: ["Gempa bumi", "Badai besar", "Gunung meletus", "Kekeringan"], answer: 1 },
+                    { tag: "Bagaimana (How)", emoji: "🙏", q: "Pesan moral apa yang harus kita terapkan dari kisah ini?", options: ["Selalu merantau", "Harus selalu berbakti dan menghormati orang tua", "Membeli kapal besar", "Melupakan masa lalu"], answer: 1 }
+                ]
+            }
+        ];
+
+        const DEFAULT_HISTORY = [
+            { nisn: "0123456781", nama: "Aulia Rahma", kelas: 6, storyTitle: "Semangat Karang Taruna di Desa Sukamaju", score: 100, waktu: "22/12/2026 08:10" },
+            { nisn: "0123456782", nama: "Bima Sakti", kelas: 6, storyTitle: "Legenda Malin Kundang dan Pesan Berbakti", score: 80, waktu: "22/12/2026 08:15" },
+            { nisn: "0123456783", nama: "Citra Dewi", kelas: 6, storyTitle: "Semangat Karang Taruna di Desa Sukamaju", score: 90, waktu: "22/12/2026 08:20" },
+            { nisn: "0123456784", nama: "Daffa Pratama", kelas: 1, storyTitle: "Bola Merah Milik Raka", score: 100, waktu: "22/12/2026 08:22" }
+        ];
+
+        const DEFAULT_READ_HISTORY = [
+            { nisn: "0123456781", nama: "Aulia Rahma", kelas: 6, storyTitle: "Semangat Karang Taruna di Desa Sukamaju", waktu: "22/12/2026 08:02" },
+            { nisn: "0123456782", nama: "Bima Sakti", kelas: 6, storyTitle: "Legenda Malin Kundang dan Pesan Berbakti", waktu: "22/12/2026 08:08" },
+            { nisn: "0123456784", nama: "Daffa Pratama", kelas: 1, storyTitle: "Bola Merah Milik Raka", waktu: "22/12/2026 08:18" }
+        ];
+
+        const DEFAULT_STUDENTS = [
+            { nisn: "0123456781", nama: "Aulia Rahma", kelas: 6, jk: "P" },
+            { nisn: "0123456782", nama: "Bima Sakti", kelas: 6, jk: "L" },
+            { nisn: "0123456783", nama: "Citra Dewi", kelas: 6, jk: "P" },
+            { nisn: "0123456784", nama: "Daffa Pratama", kelas: 1, jk: "L" }
+        ];
+
+        // ======================== SAFE STORAGE ========================
+        const _memoryStore = {};
+        function safeGetItem(key) {
+            try { return localStorage.getItem(key); } catch (e) { return _memoryStore[key] ?? null; }
+        }
+        function safeSetItem(key, value) {
+            try { localStorage.setItem(key, value); } catch (e) { _memoryStore[key] = value; }
+        }
+        function safeRemoveItem(key) {
+            try { localStorage.removeItem(key); } catch (e) { delete _memoryStore[key]; }
+        }
+
+        function getStories() {
+            const saved = safeGetItem('literasi_stories');
+            if (saved) return JSON.parse(saved);
+            safeSetItem('literasi_stories', JSON.stringify(DEFAULT_STORIES));
+            return DEFAULT_STORIES;
+        }
+        function saveStories(arr) { safeSetItem('literasi_stories', JSON.stringify(arr)); }
+
+        function getHistory() {
+            const saved = safeGetItem('literasi_history');
+            if (saved !== null) return JSON.parse(saved);
+            safeSetItem('literasi_history', JSON.stringify(DEFAULT_HISTORY));
+            return DEFAULT_HISTORY;
+        }
+        function saveHistory(arr) { safeSetItem('literasi_history', JSON.stringify(arr)); }
+
+        function getReadHistory() {
+            const saved = safeGetItem('literasi_read_history');
+            if (saved !== null) return JSON.parse(saved);
+            safeSetItem('literasi_read_history', JSON.stringify(DEFAULT_READ_HISTORY));
+            return DEFAULT_READ_HISTORY;
+        }
+        function saveReadHistory(arr) { safeSetItem('literasi_read_history', JSON.stringify(arr)); }
+
+        function getStudents() {
+            const saved = safeGetItem('literasi_students');
+            if (saved !== null) return JSON.parse(saved);
+            safeSetItem('literasi_students', JSON.stringify(DEFAULT_STUDENTS));
+            return DEFAULT_STUDENTS;
+        }
+        function saveStudents(arr) { safeSetItem('literasi_students', JSON.stringify(arr)); }
+
+        // ======================== FIREBASE FIRESTORE SYNC ========================
+        const firebaseConfig = {
+            apiKey: "AIzaSyC1dqsb5WXNu56X7kyb-_0c7TeJYfqltuU",
+            authDomain: "literasi-sd-ngebel.firebaseapp.com",
+            databaseURL: "https://literasi-sd-ngebel-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "literasi-sd-ngebel",
+            storageBucket: "literasi-sd-ngebel.firebasestorage.app",
+            messagingSenderId: "449878255920",
+            appId: "1:449878255920:web:a593fe604b81fa5483c0f5"
+        };
+
+        let db = null;
+        let firebaseReady = false;
+
+        try {
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                db = firebase.firestore();
+                firebaseReady = true;
+                initFirebaseListeners();
+            }
+        } catch (err) {
+            console.error("Firebase init error:", err);
+        }
+
+        function initFirebaseListeners() {
+            if (!db) return;
+
+            // Sinkronisasi Real-Time: Cerita & Soal
+            db.collection('stories').onSnapshot((snap) => {
+                const list = [];
+                snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+                if (list.length > 0) {
+                    saveStories(list);
+                    if (currentUser && currentUser.role === 'siswa') {
+                        const home = document.getElementById('siswa-home');
+                        if (home && !home.classList.contains('hidden')) showSiswaHome();
+                    }
+                } else {
+                    // Seed default stories ke Firestore jika masih kosong
+                    DEFAULT_STORIES.forEach(s => db.collection('stories').doc(s.id).set(s).catch(() => {}));
+                }
+            }, (err) => console.warn("Firestore stories listener:", err.message));
+
+            // Sinkronisasi Real-Time: Nilai Kuis
+            db.collection('history').onSnapshot((snap) => {
+                const list = [];
+                snap.forEach(doc => list.push(doc.data()));
+                if (list.length > 0) {
+                    saveHistory(list);
+                    if (currentUser && currentUser.role === 'guru') {
+                        renderGuruRekap();
+                        renderGuruRanking();
+                    }
+                } else {
+                    DEFAULT_HISTORY.forEach(h => db.collection('history').add(h).catch(() => {}));
+                }
+            }, (err) => console.warn("Firestore history listener:", err.message));
+
+            // Sinkronisasi Real-Time: Riwayat Bacaan
+            db.collection('read_history').onSnapshot((snap) => {
+                const list = [];
+                snap.forEach(doc => list.push(doc.data()));
+                if (list.length > 0) {
+                    saveReadHistory(list);
+                    if (currentUser && currentUser.role === 'guru') renderGuruBacaan();
+                } else {
+                    DEFAULT_READ_HISTORY.forEach(r => db.collection('read_history').add(r).catch(() => {}));
+                }
+            }, (err) => console.warn("Firestore read_history listener:", err.message));
+
+            // Sinkronisasi Real-Time: Data Siswa
+            db.collection('students').onSnapshot((snap) => {
+                const list = [];
+                snap.forEach(doc => list.push(doc.data()));
+                if (list.length > 0) {
+                    saveStudents(list);
+                    if (currentUser && currentUser.role === 'guru') renderGuruSiswa();
+                } else {
+                    DEFAULT_STUDENTS.forEach(s => db.collection('students').doc(s.nisn).set(s).catch(() => {}));
+                }
+            }, (err) => console.warn("Firestore students listener:", err.message));
+        }
+
+        // ======================== GLOBAL STATE ========================
+        let currentUser = null;
+        let activeStory = null;
+        let currentQIndex = 0;
+        let quizScore = 0;
+        let liveInterval = null;
+
+        // ======================== UI HELPERS ========================
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg text-sm font-bold text-white fade-in ${type === 'error' ? 'bg-rose-500' : 'bg-emerald-500'}`;
+            el.innerText = msg;
+            container.appendChild(el);
+            setTimeout(() => { el.remove(); }, 3000);
+        }
+
+        function showModal(title, msg, icon = 'ℹ️') {
+            document.getElementById('modal-icon').innerText = icon;
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-message').innerText = msg;
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        function launchConfetti() {
+            const colors = ['#38bdf8', '#facc15', '#f472b6', '#34d399', '#a78bfa'];
+            for (let i = 0; i < 35; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.top = '-10px';
+                c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                c.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 3500);
+            }
+        }
+
+        function getFormattedTime() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        }
+
+        // ======================== LOGIN LOGIC ========================
+        function switchLoginTab(role) {
+            ['siswa', 'ortu', 'guru'].forEach(r => {
+                const tab = document.getElementById(`tab-${r}`);
+                const form = document.getElementById(`form-${r}`);
+                if (r === role) {
+                    tab.className = "py-2 rounded-xl text-xs sm:text-sm font-bold bg-white text-sky-600 shadow transition";
+                    form.classList.remove('hidden');
+                } else {
+                    tab.className = "py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-500 hover:text-slate-700 transition";
+                    form.classList.add('hidden');
+                }
+            });
+        }
+
+        function handleLoginSiswa(e) {
+            e.preventDefault();
+            const nisn = document.getElementById('siswa-nisn').value.trim();
+            const nama = document.getElementById('siswa-nama').value.trim();
+            const kelas = parseInt(document.getElementById('siswa-kelas').value);
+            currentUser = { role: 'siswa', nisn, nama, kelas };
+            safeSetItem('literasi_session', JSON.stringify(currentUser));
+            showToast(`Halo, ${nama}! Selamat belajar!`);
+            enterSiswaApp();
+        }
+
+        function handleLoginOrtu(e) {
+            e.preventDefault();
+            const nisn = document.getElementById('ortu-nisn').value.trim();
+            currentUser = { role: 'ortu', nisn };
+            safeSetItem('literasi_session', JSON.stringify(currentUser));
+            showToast("Berhasil masuk Portal Orang Tua!");
+            enterOrtuApp();
+        }
+
+        function handleLoginGuru(e) {
+            e.preventDefault();
+            const user = document.getElementById('guru-username').value.trim();
+            const pass = document.getElementById('guru-password').value.trim();
+            const kelas = document.getElementById('guru-kelas').value;
+            if (user === 'guru' && pass === 'guru123') {
+                const labelKelas = kelas === 'all' ? 'Semua Kelas' : `Kelas ${kelas} SD`;
+                currentUser = { role: 'guru', nama: kelas === 'all' ? 'Guru / Admin' : `Wali Kelas ${kelas}`, kelas };
+                safeSetItem('literasi_session', JSON.stringify(currentUser));
+                showToast(`Berhasil masuk sebagai Guru (${labelKelas})!`);
+                enterGuruApp();
+            } else {
+                showToast("Username atau password salah!", "error");
+            }
+        }
+
+        function logout() {
+            stopSpeech();
+            stopLiveMonitoring();
+            safeRemoveItem('literasi_session');
+            currentUser = null;
+            document.getElementById('siswa-app').classList.add('hidden');
+            document.getElementById('ortu-app').classList.add('hidden');
+            document.getElementById('guru-app').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        // ======================== RANKING HELPER ========================
+        function computeClassRanking(kelas) {
+            const history = getHistory().filter(h => parseInt(h.kelas) === parseInt(kelas));
+            const map = {};
+            history.forEach(h => {
+                if (!map[h.nisn]) {
+                    map[h.nisn] = { nisn: h.nisn, nama: h.nama, totalScore: 0, count: 0 };
+                }
+                map[h.nisn].totalScore += h.score;
+                map[h.nisn].count += 1;
+            });
+            return Object.values(map)
+                .map(s => ({ ...s, avg: Math.round(s.totalScore / s.count) }))
+                .sort((a, b) => b.avg - a.avg || b.count - a.count);
+        }
+
+        function renderRankingHTML(rankingList, highlightNisn = null) {
+            if (!rankingList.length) {
+                return `<p class="text-sm text-slate-400 text-center py-4">Belum ada data nilai di kelas ini.</p>`;
+            }
+            return rankingList.map((s, idx) => {
+                const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                const isMe = highlightNisn && s.nisn === highlightNisn;
+                return `
+                <div class="flex items-center justify-between p-3 rounded-2xl border ${isMe ? 'bg-sky-50 border-sky-300' : 'bg-slate-50 border-slate-100'}">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 text-center font-bold text-lg">${medal}</span>
+                        <div>
+                            <p class="font-bold text-sm text-slate-800">${s.nama} ${isMe ? '<span class="text-[10px] bg-sky-500 text-white px-2 py-0.5 rounded-full ml-1">Saya</span>' : ''}</p>
+                            <p class="text-xs text-slate-500">NISN: ${s.nisn} • ${s.count} Kuis</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-lg font-bold text-sky-600">${s.avg}</p>
+                        <p class="text-[10px] text-slate-400">Rata-rata</p>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ======================== SISWA APP LOGIC ========================
+        function enterSiswaApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('siswa-app').classList.remove('hidden');
+            document.getElementById('siswa-header-nama').innerText = currentUser.nama;
+            document.getElementById('siswa-header-info').innerText = `Kelas ${currentUser.kelas} SD • NISN: ${currentUser.nisn}`;
+            document.getElementById('siswa-kelas-badge').innerText = `Kelas ${currentUser.kelas} SD`;
+            showSiswaHome();
+        }
+
+        function showSiswaHome() {
+            stopSpeech();
+            document.getElementById('siswa-home').classList.remove('hidden');
+            document.getElementById('siswa-story-view').classList.add('hidden');
+            document.getElementById('siswa-quiz-view').classList.add('hidden');
+            document.getElementById('siswa-result-view').classList.add('hidden');
+
+            const stories = getStories().filter(s => parseInt(s.grade) === parseInt(currentUser.kelas));
+            const listEl = document.getElementById('siswa-story-list');
+            if (!stories.length) {
+                listEl.innerHTML = `<div class="col-span-2 bg-white p-6 rounded-2xl text-center text-slate-500">Belum ada cerita untuk kelas ini.</div>`;
+            } else {
+                listEl.innerHTML = stories.map(s => `
+                    <div onclick="openStory('${s.id}')" class="bg-white rounded-3xl p-5 shadow hover:shadow-lg border-2 border-transparent hover:border-sky-300 cursor-pointer transition flex items-start gap-4">
+                        <div class="text-4xl bg-sky-50 p-3 rounded-2xl">${s.emoji || '📖'}</div>
+                        <div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">${s.category} • ${s.questions.length} Soal</span>
+                            <h4 class="font-bold text-slate-800 text-base mt-1">${s.title}</h4>
+                            <p class="text-xs text-slate-500 mt-1 line-clamp-2">${s.text}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const ranking = computeClassRanking(currentUser.kelas);
+            document.getElementById('siswa-ranking-list').innerHTML = renderRankingHTML(ranking, currentUser.nisn);
+        }
+
+        function openStory(id) {
+            activeStory = getStories().find(s => s.id === id);
+            if (!activeStory) return;
+
+            // Catat riwayat bacaan
+            const readEntry = {
+                nisn: currentUser.nisn,
+                nama: currentUser.nama,
+                kelas: currentUser.kelas,
+                storyTitle: activeStory.title,
+                waktu: getFormattedTime()
+            };
+            const readHist = getReadHistory();
+            readHist.unshift(readEntry);
+            saveReadHistory(readHist);
+            if (db) db.collection('read_history').add(readEntry).catch(() => {});
+
+            document.getElementById('story-view-badge').innerText = `Kelas ${activeStory.grade} • ${activeStory.category}`;
+            document.getElementById('story-view-emoji').innerText = activeStory.emoji || '📖';
+            document.getElementById('story-view-title').innerText = activeStory.title;
+            document.getElementById('story-view-content').innerText = activeStory.text;
+
+            document.getElementById('siswa-home').classList.add('hidden');
+            document.getElementById('siswa-story-view').classList.remove('hidden');
+        }
+
+        function speakStory() {
+            stopSpeech();
+            if ('speechSynthesis' in window && activeStory) {
+                const utter = new SpeechSynthesisUtterance(activeStory.title + '. ' + activeStory.text);
+                utter.lang = 'id-ID';
+                utter.rate = 0.92;
+                window.speechSynthesis.speak(utter);
+            } else {
+                showToast("Browser tidak mendukung fitur suara.", "error");
+            }
+        }
+        function stopSpeech() {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        }
+
+        function startQuiz() {
+            stopSpeech();
+            currentQIndex = 0;
+            quizScore = 0;
+            document.getElementById('siswa-story-view').classList.add('hidden');
+            document.getElementById('siswa-quiz-view').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const total = activeStory.questions.length;
+            const q = activeStory.questions[currentQIndex];
+            document.getElementById('quiz-progress-badge').innerText = `Soal ${currentQIndex + 1} dari ${total}`;
+            document.getElementById('quiz-tag-badge').innerText = q.tag || '5W+1H';
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQIndex) / total) * 100}%`;
+            document.getElementById('quiz-visual').innerText = q.emoji || '❓';
+            document.getElementById('quiz-question').innerText = q.q;
+            document.getElementById('quiz-feedback').innerText = '';
+            document.getElementById('quiz-next-btn').classList.add('hidden');
+
+            const optContainer = document.getElementById('quiz-options');
+            optContainer.innerHTML = q.options.map((opt, idx) => `
+                <button onclick="checkAnswer(${idx}, this)" class="opt-btn w-full text-left px-5 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-400 hover:bg-indigo-50 font-semibold text-sm sm:text-base transition">
+                    <span class="inline-block w-6 font-bold text-indigo-500">${String.fromCharCode(65 + idx)}.</span> ${opt}
+                </button>
+            `).join('');
+        }
+
+        function checkAnswer(selectedIdx, btn) {
+            const q = activeStory.questions[currentQIndex];
+            const buttons = document.querySelectorAll('.opt-btn');
+            buttons.forEach(b => b.disabled = true);
+
+            const fb = document.getElementById('quiz-feedback');
+            if (selectedIdx === q.answer) {
+                btn.className = "opt-btn w-full text-left px-5 py-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-100 text-emerald-800 font-bold text-sm sm:text-base";
+                fb.innerText = "✅ Benar! Hebat sekali!";
+                fb.className = "mt-4 text-center font-bold text-sm text-emerald-600";
+                quizScore++;
+            } else {
+                btn.className = "opt-btn w-full text-left px-5 py-3.5 rounded-2xl border-2 border-rose-500 bg-rose-100 text-rose-800 font-bold text-sm sm:text-base";
+                buttons[q.answer].className = "opt-btn w-full text-left px-5 py-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-100 text-emerald-800 font-bold text-sm sm:text-base";
+                fb.innerText = "❌ Kurang tepat. Jawaban benar ditandai warna hijau.";
+                fb.className = "mt-4 text-center font-bold text-sm text-rose-600";
+            }
+            document.getElementById('quiz-next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQIndex++;
+            if (currentQIndex < activeStory.questions.length) {
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        }
+
+        function finishQuiz() {
+            const total = activeStory.questions.length;
+            const finalScore = Math.round((quizScore / total) * 100);
+
+            const scoreEntry = {
+                nisn: currentUser.nisn,
+                nama: currentUser.nama,
+                kelas: currentUser.kelas,
+                storyTitle: activeStory.title,
+                score: finalScore,
+                waktu: getFormattedTime()
+            };
+            const hist = getHistory();
+            hist.unshift(scoreEntry);
+            saveHistory(hist);
+            if (db) db.collection('history').add(scoreEntry).catch(() => {});
+
+            document.getElementById('siswa-quiz-view').classList.add('hidden');
+            document.getElementById('siswa-result-view').classList.remove('hidden');
+            document.getElementById('result-story-title').innerText = activeStory.title;
+            document.getElementById('result-score').innerText = finalScore;
+            document.getElementById('result-detail').innerText = `Benar ${quizScore} dari ${total} soal`;
+            document.getElementById('result-message').innerText =
+                finalScore >= 80 ? "Luar biasa! Pemahaman membacamu sangat baik! 🌟" :
+                finalScore >= 60 ? "Bagus! Terus berlatih membaca ya! 👍" :
+                "Jangan menyerah! Yuk baca ulang ceritanya. 💪";
+
+            if (finalScore >= 80) launchConfetti();
+        }
+
+        // ======================== ORANG TUA LOGIC ========================
+        function enterOrtuApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('ortu-app').classList.remove('hidden');
+            document.getElementById('ortu-header-nisn').innerText = `NISN Anak: ${currentUser.nisn}`;
+
+            const hist = getHistory().filter(h => h.nisn === currentUser.nisn);
+            const readHist = getReadHistory().filter(r => r.nisn === currentUser.nisn);
+            const container = document.getElementById('ortu-content');
+
+            if (!hist.length && !readHist.length) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center shadow">
+                        <div class="text-5xl mb-3">🔍</div>
+                        <h3 class="font-bold text-lg text-slate-800">Data Belum Ditemukan</h3>
+                        <p class="text-sm text-slate-500 mt-1">Belum ada aktivitas bacaan atau nilai kuis untuk NISN <strong>${currentUser.nisn}</strong>.</p>
+                    </div>`;
+                return;
+            }
+
+            const childName = hist[0]?.nama || readHist[0]?.nama || 'Siswa';
+            const childKelas = hist[0]?.kelas || readHist[0]?.kelas || 1;
+            const avg = hist.length ? Math.round(hist.reduce((a, b) => a + b.score, 0) / hist.length) : 0;
+            const ranking = computeClassRanking(childKelas);
+            const myRankIdx = ranking.findIndex(r => r.nisn === currentUser.nisn);
+
+            container.innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                    <div class="bg-white rounded-2xl p-5 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500">Nama & Kelas</p>
+                        <p class="text-lg font-bold text-slate-800 mt-1">${childName}</p>
+                        <p class="text-xs font-semibold text-amber-600">Kelas ${childKelas} SD</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500">Rata-rata Nilai</p>
+                        <p class="text-3xl font-bold text-sky-600 mt-1">${avg}</p>
+                        <p class="text-xs text-slate-400">Dari ${hist.length} kuis selesai</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-5 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500">Peringkat di Kelas ${childKelas}</p>
+                        <p class="text-3xl font-bold text-emerald-600 mt-1">${myRankIdx >= 0 ? `#${myRankIdx + 1}` : '-'}</p>
+                        <p class="text-xs text-slate-400">Dari ${ranking.length} siswa aktif</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="bg-white rounded-3xl p-5 shadow border border-slate-100">
+                        <h3 class="font-bold text-slate-800 mb-3">📊 Riwayat Nilai Kuis Anak</h3>
+                        <div class="space-y-2.5">
+                            ${hist.map(h => `
+                                <div class="flex justify-between items-center p-3 rounded-xl bg-slate-50">
+                                    <div>
+                                        <p class="font-bold text-sm text-slate-800">${h.storyTitle}</p>
+                                        <p class="text-[11px] text-slate-400">${h.waktu}</p>
+                                    </div>
+                                    <span class="px-3 py-1 rounded-full font-bold text-sm ${h.score >= 75 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${h.score}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-5 shadow border border-slate-100">
+                        <h3 class="font-bold text-slate-800 mb-3">🏆 Peringkat Kelas ${childKelas}</h3>
+                        <div class="space-y-2">${renderRankingHTML(ranking, currentUser.nisn)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ======================== GURU DASHBOARD LOGIC ========================
+        function enterGuruApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('guru-app').classList.remove('hidden');
+
+            const gKelas = currentUser.kelas || 'all';
+            const badge = document.getElementById('guru-kelas-badge');
+            if (badge) badge.innerText = gKelas === 'all' ? 'Semua Kelas' : `Kelas ${gKelas} SD`;
+
+            // Kunci & sesuaikan filter kelas sesuai kelas yang diampu guru
+            const fKelas = document.getElementById('filter-kelas');
+            const bKelas = document.getElementById('bacaan-kelas');
+            const rKelas = document.getElementById('ranking-kelas-select');
+            const nGrade = document.getElementById('new-grade');
+            const dsKelas = document.getElementById('ds-kelas');
+            const dsFilterKelas = document.getElementById('ds-filter-kelas');
+
+            if (gKelas !== 'all') {
+                fKelas.value = gKelas; fKelas.disabled = true;
+                bKelas.value = gKelas; bKelas.disabled = true;
+                rKelas.value = gKelas; rKelas.disabled = true;
+                nGrade.value = gKelas; nGrade.disabled = true;
+                if (dsKelas) { dsKelas.value = gKelas; dsKelas.disabled = true; }
+                if (dsFilterKelas) { dsFilterKelas.value = gKelas; dsFilterKelas.disabled = true; }
+            } else {
+                fKelas.disabled = false;
+                bKelas.disabled = false;
+                rKelas.disabled = false;
+                nGrade.disabled = false;
+                if (dsKelas) dsKelas.disabled = false;
+                if (dsFilterKelas) dsFilterKelas.disabled = false;
+            }
+
+            switchGuruTab('rekap');
+            if (!document.getElementById('new-questions-container').children.length) {
+                addQuestionField();
+            }
+            startLiveMonitoring();
+        }
+
+        function startLiveMonitoring() {
+            stopLiveMonitoring();
+            liveInterval = setInterval(() => {
+                renderGuruRekap();
+                renderGuruBacaan();
+                renderGuruRanking();
+            }, 3000);
+        }
+        function stopLiveMonitoring() {
+            if (liveInterval) clearInterval(liveInterval);
+        }
+
+        window.addEventListener('storage', () => {
+            if (currentUser && currentUser.role === 'guru') {
+                renderGuruRekap();
+                renderGuruBacaan();
+                renderGuruRanking();
+                showToast("🔔 Data nilai/bacaan baru masuk!");
+            }
+        });
+
+        function switchGuruTab(tab) {
+            ['rekap', 'bacaan', 'ranking', 'siswa', 'tambah'].forEach(t => {
+                const btn = document.getElementById(`gtab-${t}`);
+                const panel = document.getElementById(`gpanel-${t}`);
+                if (t === tab) {
+                    btn.className = "px-4 py-2.5 rounded-xl font-bold text-sm bg-purple-600 text-white shadow transition";
+                    panel.classList.remove('hidden');
+                } else {
+                    btn.className = "px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition";
+                    panel.classList.add('hidden');
+                }
+            });
+            if (tab === 'rekap') renderGuruRekap();
+            if (tab === 'bacaan') renderGuruBacaan();
+            if (tab === 'ranking') renderGuruRanking();
+            if (tab === 'siswa') renderGuruSiswa();
+        }
+
+        function renderGuruRekap() {
+            const search = (document.getElementById('filter-search')?.value || '').toLowerCase();
+            const kelas = document.getElementById('filter-kelas')?.value || 'all';
+            const baseList = getHistory().filter(h => kelas === 'all' || String(h.kelas) === String(kelas));
+            const filtered = baseList.filter(h => {
+                return h.nama.toLowerCase().includes(search) || h.nisn.includes(search);
+            });
+
+            document.getElementById('stat-total').innerText = baseList.length;
+            document.getElementById('stat-avg').innerText = baseList.length ? Math.round(baseList.reduce((a, b) => a + b.score, 0) / baseList.length) : 0;
+            document.getElementById('stat-max').innerText = baseList.length ? Math.max(...baseList.map(h => h.score)) : 0;
+            document.getElementById('stat-siswa').innerText = new Set(baseList.map(h => h.nisn)).size;
+
+            const tbody = document.getElementById('rekap-tbody');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada data nilai.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = filtered.map(h => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 text-xs text-slate-500 whitespace-nowrap">${h.waktu}</td>
+                    <td class="p-3 font-mono text-xs">${h.nisn}</td>
+                    <td class="p-3 font-bold text-slate-800">${h.nama}</td>
+                    <td class="p-3">Kelas ${h.kelas}</td>
+                    <td class="p-3 text-slate-600">${h.storyTitle}</td>
+                    <td class="p-3 text-right font-bold ${h.score >= 75 ? 'text-emerald-600' : 'text-amber-600'}">${h.score}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderGuruBacaan() {
+            const search = (document.getElementById('bacaan-search')?.value || '').toLowerCase();
+            const kelas = document.getElementById('bacaan-kelas')?.value || 'all';
+            const list = getReadHistory().filter(r => {
+                const matchK = kelas === 'all' || String(r.kelas) === kelas;
+                const matchS = r.nama.toLowerCase().includes(search) || r.storyTitle.toLowerCase().includes(search);
+                return matchK && matchS;
+            });
+
+            const container = document.getElementById('guru-bacaan-list');
+            if (!list.length) {
+                container.innerHTML = `<p class="text-center text-slate-400 py-6 text-sm">Belum ada riwayat bacaan.</p>`;
+                return;
+            }
+            container.innerHTML = list.map(r => `
+                <div class="flex flex-wrap items-center justify-between gap-2 p-4 rounded-2xl bg-slate-50 border border-slate-100">
+                    <div>
+                        <p class="font-bold text-sm text-slate-800">📖 ${r.storyTitle}</p>
+                        <p class="text-xs text-slate-500 mt-0.5">Dibaca oleh <strong>${r.nama}</strong> (NISN: ${r.nisn}) • Kelas ${r.kelas} SD</p>
+                    </div>
+                    <span class="text-[11px] font-semibold bg-white border border-slate-200 px-3 py-1 rounded-full text-slate-500">🕒 ${r.waktu}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderGuruRanking() {
+            const kelas = document.getElementById('ranking-kelas-select')?.value || 6;
+            const ranking = computeClassRanking(kelas);
+            document.getElementById('guru-ranking-list').innerHTML = renderRankingHTML(ranking);
+        }
+
+        // ======================== KELOLA DATA SISWA ========================
+        function handleAddSiswa(e) {
+            e.preventDefault();
+            const nisn = document.getElementById('ds-nisn').value.trim();
+            const nama = document.getElementById('ds-nama').value.trim();
+            const kelas = parseInt(document.getElementById('ds-kelas').value);
+            const jk = document.getElementById('ds-jk').value;
+
+            const students = getStudents();
+            if (students.some(s => s.nisn === nisn)) {
+                showToast(`NISN ${nisn} sudah terdaftar!`, 'error');
+                return;
+            }
+
+            students.unshift({ nisn, nama, kelas, jk });
+            saveStudents(students);
+            if (db) db.collection('students').doc(nisn).set({ nisn, nama, kelas, jk }).catch(() => {});
+            e.target.reset();
+            if (currentUser.kelas !== 'all') {
+                document.getElementById('ds-kelas').value = currentUser.kelas;
+            }
+            renderGuruSiswa();
+            showToast(`Data siswa "${nama}" berhasil ditambahkan!`);
+        }
+
+        function deleteSiswa(nisn) {
+            const students = getStudents().filter(s => s.nisn !== nisn);
+            saveStudents(students);
+            if (db) db.collection('students').doc(nisn).delete().catch(() => {});
+            renderGuruSiswa();
+            showToast("Data siswa berhasil dihapus.");
+        }
+
+        function downloadSiswaExcelTemplate() {
+            if (typeof XLSX === 'undefined') {
+                showToast("Library Excel belum dimuat. Pastikan koneksi internet aktif.", "error");
+                return;
+            }
+            const defaultKelas = currentUser.kelas !== 'all' ? parseInt(currentUser.kelas) : 6;
+            const data = [
+                ["NISN", "Nama Lengkap", "Kelas", "JK"],
+                ["0123456791", "Andi Wijaya", defaultKelas, "L"],
+                ["0123456792", "Siti Aminah", defaultKelas, "P"]
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "DataSiswa");
+            XLSX.writeFile(wb, "template_data_siswa_sd.xlsx");
+            showToast("Template Excel data siswa berhasil diunduh!");
+        }
+
+        async function handleImportSiswa(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const statusEl = document.getElementById('import-siswa-status');
+            statusEl.innerText = "Membaca file...";
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            try {
+                let imported = [];
+                if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+                    imported = await parseExcelSiswa(file);
+                } else if (ext === 'pdf') {
+                    imported = await parsePdfSiswa(file);
+                } else {
+                    showToast("Format file tidak didukung. Gunakan Excel (.xlsx/.xls/.csv) atau PDF.", "error");
+                    statusEl.innerText = "";
+                    return;
+                }
+
+                if (!imported.length) {
+                    statusEl.innerText = "Tidak ada data valid ditemukan.";
+                    showModal("Gagal Membaca Data Siswa", "Pastikan format kolom Excel atau teks di dalam PDF sesuai panduan (NISN 10 digit | Nama | Kelas | JK).", "⚠️");
+                    return;
+                }
+
+                const students = getStudents();
+                let addedCount = 0;
+                let skippedCount = 0;
+
+                imported.forEach(item => {
+                    const nisn = String(item.nisn).replace(/\D/g, '').trim();
+                    const nama = String(item.nama || '').trim();
+                    if (!nisn || !nama) return;
+                    if (students.some(s => s.nisn === nisn)) {
+                        skippedCount++;
+                        return;
+                    }
+                    const kelas = currentUser.kelas !== 'all'
+                        ? parseInt(currentUser.kelas)
+                        : (parseInt(item.kelas) || 1);
+                    const jk = String(item.jk || 'L').trim().toUpperCase().startsWith('P') ? 'P' : 'L';
+                    const newStudent = { nisn, nama, kelas, jk };
+                    students.unshift(newStudent);
+                    if (db) db.collection('students').doc(nisn).set(newStudent).catch(() => {});
+                    addedCount++;
+                });
+
+                saveStudents(students);
+                renderGuruSiswa();
+                statusEl.innerText = `✅ ${addedCount} ditambahkan${skippedCount ? `, ${skippedCount} duplikat dilewati` : ''}`;
+                showToast(`Berhasil mengimpor ${addedCount} data siswa dari "${file.name}"!`);
+            } catch (err) {
+                console.error(err);
+                statusEl.innerText = "Terjadi kesalahan membaca file.";
+                showToast("Gagal memproses file: " + err.message, "error");
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function parseExcelSiswa(file) {
+            return new Promise((resolve, reject) => {
+                if (typeof XLSX === 'undefined') return reject(new Error("Library Excel (SheetJS) belum dimuat."));
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const wb = XLSX.read(data, { type: 'array' });
+                        const sheet = wb.Sheets[wb.SheetNames[0]];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                        const result = [];
+
+                        for (let i = 0; i < rows.length; i++) {
+                            const r = rows[i];
+                            if (!r || r.length < 2) continue;
+                            if (i === 0 && String(r[0]).toLowerCase().includes('nisn')) continue;
+                            const nisn = String(r[0] || '').trim();
+                            const nama = String(r[1] || '').trim();
+                            if (!nisn || !nama) continue;
+                            result.push({
+                                nisn,
+                                nama,
+                                kelas: r[2],
+                                jk: r[3]
+                            });
+                        }
+                        resolve(result);
+                    } catch (err) { reject(err); }
+                };
+                reader.onerror = () => reject(new Error("Gagal membaca file Excel."));
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function parsePdfSiswa(file) {
+            if (typeof pdfjsLib === 'undefined') throw new Error("Library PDF.js belum dimuat.");
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+            const buffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+            let fullText = '';
+
+            for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const content = await page.getTextContent();
+                const pageText = content.items.map(it => it.str).join('\n');
+                fullText += '\n' + pageText;
+            }
+
+            const lines = fullText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const result = [];
+
+            for (const line of lines) {
+                if (line.toLowerCase().includes('nisn') && line.toLowerCase().includes('nama')) continue;
+
+                // Format dengan pemisah | atau ; atau ,
+                const parts = line.split(/[|;,]/).map(s => s.trim()).filter(Boolean);
+                if (parts.length >= 2 && /^\d{8,12}$/.test(parts[0])) {
+                    result.push({
+                        nisn: parts[0],
+                        nama: parts[1],
+                        kelas: parts[2] || 1,
+                        jk: parts[3] || 'L'
+                    });
+                    continue;
+                }
+
+                // Format spasi/tab: 0123456791 Budi Santoso 6 L
+                const m = line.match(/^(\d{8,12})\s+(.+?)(?:\s+([1-6]))?(?:\s+([LP]))?$/i);
+                if (m) {
+                    result.push({
+                        nisn: m[1],
+                        nama: m[2].trim(),
+                        kelas: m[3] || 1,
+                        jk: m[4] || 'L'
+                    });
+                }
+            }
+            return result;
+        }
+
+        function renderGuruSiswa() {
+            const search = (document.getElementById('ds-search')?.value || '').toLowerCase();
+            const kelas = document.getElementById('ds-filter-kelas')?.value || 'all';
+            const list = getStudents().filter(s => {
+                const matchK = kelas === 'all' || String(s.kelas) === String(kelas);
+                const matchS = s.nama.toLowerCase().includes(search) || s.nisn.includes(search);
+                return matchK && matchS;
+            });
+
+            const tbody = document.getElementById('ds-tbody');
+            if (!tbody) return;
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada data siswa di kelas ini.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map(s => `
+                <tr class="hover:bg-slate-50">
+                    <td class="p-3 font-mono text-xs">${s.nisn}</td>
+                    <td class="p-3 font-bold text-slate-800">${s.nama}</td>
+                    <td class="p-3">Kelas ${s.kelas}</td>
+                    <td class="p-3">${s.jk === 'P' ? 'Perempuan' : 'Laki-laki'}</td>
+                    <td class="p-3 text-right">
+                        <button onclick="deleteSiswa('${s.nisn}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function exportCSV() {
+            const kelas = document.getElementById('filter-kelas')?.value || 'all';
+            const rows = [['Waktu', 'NISN', 'Nama', 'Kelas', 'Judul Cerita', 'Nilai']];
+            getHistory()
+                .filter(h => kelas === 'all' || String(h.kelas) === String(kelas))
+                .forEach(h => rows.push([h.waktu, `'${h.nisn}`, h.nama, h.kelas, h.storyTitle, h.score]));
+            const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = kelas === 'all' ? 'rekap_nilai_semua_kelas.csv' : `rekap_nilai_kelas_${kelas}.csv`;
+            a.click();
+        }
+
+        // ======================== TAMBAH CERITA & SOAL ========================
+        function addQuestionField(prefill = null) {
+            const container = document.getElementById('new-questions-container');
+            const idx = container.children.length + 1;
+            const div = document.createElement('div');
+            div.className = "q-item p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5";
+            const safeVal = (v) => String(v ?? '').replace(/"/g, '&quot;');
+            const tagVal = prefill?.tag || 'Apa (What)';
+            const ansVal = prefill?.answer ?? 0;
+
+            div.innerHTML = `
+                <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold text-purple-600">Soal #${idx}</span>
+                    <div class="flex items-center gap-2">
+                        <select class="q-tag px-2 py-1 rounded-lg border text-xs bg-white">
+                            <option value="Apa (What)" ${tagVal === 'Apa (What)' ? 'selected' : ''}>Apa (What)</option>
+                            <option value="Siapa (Who)" ${tagVal === 'Siapa (Who)' ? 'selected' : ''}>Siapa (Who)</option>
+                            <option value="Di mana (Where)" ${tagVal === 'Di mana (Where)' ? 'selected' : ''}>Di mana (Where)</option>
+                            <option value="Kapan (When)" ${tagVal === 'Kapan (When)' ? 'selected' : ''}>Kapan (When)</option>
+                            <option value="Mengapa (Why)" ${tagVal === 'Mengapa (Why)' ? 'selected' : ''}>Mengapa (Why)</option>
+                            <option value="Bagaimana (How)" ${tagVal === 'Bagaimana (How)' ? 'selected' : ''}>Bagaimana (How)</option>
+                        </select>
+                        <button type="button" onclick="this.closest('.q-item').remove()" class="text-rose-500 hover:text-rose-700 text-xs font-bold px-1.5" title="Hapus soal">✕</button>
+                    </div>
+                </div>
+                <input type="text" class="q-text w-full px-3 py-2 rounded-xl border text-sm" required placeholder="Tuliskan pertanyaan..." value="${safeVal(prefill?.q)}">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input type="text" class="q-opt-0 px-3 py-1.5 rounded-lg border text-xs" required placeholder="Opsi A" value="${safeVal(prefill?.options?.[0])}">
+                    <input type="text" class="q-opt-1 px-3 py-1.5 rounded-lg border text-xs" required placeholder="Opsi B" value="${safeVal(prefill?.options?.[1])}">
+                    <input type="text" class="q-opt-2 px-3 py-1.5 rounded-lg border text-xs" required placeholder="Opsi C" value="${safeVal(prefill?.options?.[2])}">
+                    <input type="text" class="q-opt-3 px-3 py-1.5 rounded-lg border text-xs" required placeholder="Opsi D" value="${safeVal(prefill?.options?.[3])}">
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="font-bold text-slate-600">Jawaban Benar:</span>
+                    <select class="q-ans px-2 py-1 rounded-lg border bg-white">
+                        <option value="0" ${ansVal == 0 ? 'selected' : ''}>Opsi A</option>
+                        <option value="1" ${ansVal == 1 ? 'selected' : ''}>Opsi B</option>
+                        <option value="2" ${ansVal == 2 ? 'selected' : ''}>Opsi C</option>
+                        <option value="3" ${ansVal == 3 ? 'selected' : ''}>Opsi D</option>
+                    </select>
+                </div>
+            `;
+            container.appendChild(div);
+        }
+
+        function parseAnswerIndex(raw) {
+            const s = String(raw ?? '').trim().toUpperCase();
+            if (s === 'A' || s === '0') return 0;
+            if (s === 'B' || s === '1') return 1;
+            if (s === 'C' || s === '2') return 2;
+            if (s === 'D' || s === '3') return 3;
+            return 0;
+        }
+
+        function normalizeTag(raw) {
+            const s = String(raw ?? '').toLowerCase();
+            if (s.includes('siapa') || s.includes('who')) return 'Siapa (Who)';
+            if (s.includes('mana') || s.includes('where')) return 'Di mana (Where)';
+            if (s.includes('kapan') || s.includes('when')) return 'Kapan (When)';
+            if (s.includes('mengapa') || s.includes('kenapa') || s.includes('why')) return 'Mengapa (Why)';
+            if (s.includes('bagaimana') || s.includes('how')) return 'Bagaimana (How)';
+            return 'Apa (What)';
+        }
+
+        function downloadExcelTemplate() {
+            if (typeof XLSX === 'undefined') {
+                showToast("Library Excel belum dimuat. Pastikan koneksi internet aktif.", "error");
+                return;
+            }
+            const data = [
+                ["Tag", "Pertanyaan", "A", "B", "C", "D", "Jawaban"],
+                ["Apa (What)", "Apa warna bola Raka?", "Biru", "Merah", "Kuning", "Hijau", "B"],
+                ["Siapa (Who)", "Siapa yang membantu Raka?", "Ayah", "Ibu", "Kakak", "Adik", "C"]
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "TemplateSoal");
+            XLSX.writeFile(wb, "template_soal_literasi_sd.xlsx");
+            showToast("Template Excel berhasil diunduh!");
+        }
+
+        async function handleImportQuestions(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const statusEl = document.getElementById('import-status');
+            statusEl.innerText = "Membaca file...";
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            try {
+                let imported = [];
+                if (ext === 'xlsx' || ext === 'xls' || ext === 'csv') {
+                    imported = await parseExcelQuestions(file);
+                } else if (ext === 'pdf') {
+                    imported = await parsePdfQuestions(file);
+                } else {
+                    showToast("Format file tidak didukung. Gunakan Excel (.xlsx/.xls/.csv) atau PDF.", "error");
+                    statusEl.innerText = "";
+                    return;
+                }
+
+                if (!imported.length) {
+                    statusEl.innerText = "Tidak ada soal valid ditemukan.";
+                    showModal("Gagal Membaca Soal", "Pastikan format kolom Excel atau teks di dalam PDF sesuai panduan.", "⚠️");
+                    return;
+                }
+
+                const container = document.getElementById('new-questions-container');
+                // Hapus 1 field kosong awal jika belum diisi
+                if (container.children.length === 1) {
+                    const firstText = container.querySelector('.q-text')?.value.trim();
+                    if (!firstText) container.innerHTML = '';
+                }
+
+                imported.forEach(q => addQuestionField(q));
+                statusEl.innerText = `✅ ${imported.length} soal ditambahkan!`;
+                showToast(`Berhasil mengimpor ${imported.length} soal dari ${file.name}!`);
+            } catch (err) {
+                console.error(err);
+                statusEl.innerText = "Terjadi kesalahan membaca file.";
+                showToast("Gagal memproses file: " + err.message, "error");
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        function parseExcelQuestions(file) {
+            return new Promise((resolve, reject) => {
+                if (typeof XLSX === 'undefined') return reject(new Error("Library Excel (SheetJS) belum dimuat."));
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const wb = XLSX.read(data, { type: 'array' });
+                        const sheet = wb.Sheets[wb.SheetNames[0]];
+                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                        const result = [];
+
+                        for (let i = 0; i < rows.length; i++) {
+                            const r = rows[i];
+                            if (!r || r.length < 6) continue;
+                            // Lewati baris header
+                            if (i === 0 && String(r[1]).toLowerCase().includes('pertanyaan')) continue;
+                            const qText = String(r[1] || '').trim();
+                            if (!qText) continue;
+
+                            result.push({
+                                tag: normalizeTag(r[0]),
+                                q: qText,
+                                options: [String(r[2] || '').trim(), String(r[3] || '').trim(), String(r[4] || '').trim(), String(r[5] || '').trim()],
+                                answer: parseAnswerIndex(r[6])
+                            });
+                        }
+                        resolve(result);
+                    } catch (err) { reject(err); }
+                };
+                reader.onerror = () => reject(new Error("Gagal membaca file Excel."));
+            reader.readAsArrayBuffer(file);
+            });
+        }
+
+        async function handleImportStoryPdf(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const statusEl = document.getElementById('import-story-status');
+            statusEl.innerText = "Membaca PDF...";
+
+            try {
+                if (typeof pdfjsLib === 'undefined') throw new Error("Library PDF.js belum dimuat.");
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+                const buffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+                let fullText = '';
+
+                for (let p = 1; p <= pdf.numPages; p++) {
+                    const page = await pdf.getPage(p);
+                    const content = await page.getTextContent();
+                    const pageText = content.items.map(it => it.str).join(' ').replace(/\s+/g, ' ').trim();
+                    if (pageText) fullText += (fullText ? '\n\n' : '') + pageText;
+                }
+
+                if (!fullText.trim()) {
+                    statusEl.innerText = "Teks kosong.";
+                    showModal("PDF Tidak Berisi Teks", "File PDF tidak memiliki teks yang dapat dibaca (mungkin berupa gambar hasil scan).", "⚠️");
+                    return;
+                }
+
+                document.getElementById('new-text').value = fullText.trim();
+
+                // Isi judul otomatis dari nama file jika kolom judul masih kosong
+                const titleInput = document.getElementById('new-title');
+                if (!titleInput.value.trim()) {
+                    titleInput.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
+                }
+
+                statusEl.innerText = `✅ Berhasil (${pdf.numPages} hal)`;
+                showToast(`Isi cerita berhasil diambil dari "${file.name}"!`);
+            } catch (err) {
+                console.error(err);
+                statusEl.innerText = "Gagal membaca PDF.";
+                showToast("Gagal memproses PDF cerita: " + err.message, "error");
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        async function parsePdfQuestions(file) {
+            if (typeof pdfjsLib === 'undefined') throw new Error("Library PDF.js belum dimuat.");
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+            const buffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+            let fullText = '';
+            for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const content = await page.getTextContent();
+                const pageLines = content.items.map(it => it.str).join('\n');
+                fullText += '\n' + pageLines;
+            }
+
+            const lines = fullText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const result = [];
+            let cur = null;
+
+            for (const line of lines) {
+                const optA = line.match(/^A[\.\)]\s*(.+)/i);
+                const optB = line.match(/^B[\.\)]\s*(.+)/i);
+                const optC = line.match(/^C[\.\)]\s*(.+)/i);
+                const optD = line.match(/^D[\.\)]\s*(.+)/i);
+                const ansMatch = line.match(/^Jawaban\s*[:\-]\s*([A-D0-3])/i);
+
+                if (optA && cur) { cur.options[0] = optA[1].trim(); }
+                else if (optB && cur) { cur.options[1] = optB[1].trim(); }
+                else if (optC && cur) { cur.options[2] = optC[1].trim(); }
+                else if (optD && cur) { cur.options[3] = optD[1].trim(); }
+                else if (ansMatch && cur) {
+                    cur.answer = parseAnswerIndex(ansMatch[1]);
+                    result.push(cur);
+                    cur = null;
+                } else if (line.includes('?') || /^\d+[\.\)]\s+/.test(line)) {
+                    if (cur && cur.q) result.push(cur);
+                    cur = {
+                        tag: normalizeTag(line),
+                        q: line.replace(/^\d+[\.\)]\s*/, '').trim(),
+                        options: ['', '', '', ''],
+                        answer: 0
+                    };
+                }
+            }
+            if (cur && cur.q) result.push(cur);
+            return result.filter(item => item.options.some(Boolean));
+        }
+
+        function handleAddStory(e) {
+            e.preventDefault();
+            const grade = parseInt(document.getElementById('new-grade').value);
+            const title = document.getElementById('new-title').value.trim();
+            const category = document.getElementById('new-category').value.trim();
+            const emoji = document.getElementById('new-emoji').value.trim() || '📚';
+            const text = document.getElementById('new-text').value.trim();
+
+            const questions = Array.from(document.querySelectorAll('.q-item')).map(item => ({
+                tag: item.querySelector('.q-tag').value,
+                emoji: '❓',
+                q: item.querySelector('.q-text').value.trim(),
+                options: [
+                    item.querySelector('.q-opt-0').value.trim(),
+                    item.querySelector('.q-opt-1').value.trim(),
+                    item.querySelector('.q-opt-2').value.trim(),
+                    item.querySelector('.q-opt-3').value.trim()
+                ],
+                answer: parseInt(item.querySelector('.q-ans').value)
+            const newStory = { id: 'custom-' + Date.now(), grade, category, emoji, title, text, questions };
+            const stories = getStories();
+            stories.push(newStory);
+            saveStories(stories);
+            if (db) db.collection('stories').doc(newStory.id).set(newStory).catch(() => {});
+
+            e.target.reset();
+            document.getElementById('new-questions-container').innerHTML = '';
+            addQuestionField();
+            showModal("Berhasil Disimpan!", `Cerita "${title}" dengan ${questions.length} soal berhasil ditambahkan untuk Kelas ${grade} SD.`, "✅");
+        }
+
+        // ======================== INISIALISASI SESI ========================
+        window.onload = () => {
+            const session = safeGetItem('literasi_session');
+            if (session) {
+                try {
+                    currentUser = JSON.parse(session);
+                    if (currentUser.role === 'siswa') enterSiswaApp();
+                    else if (currentUser.role === 'ortu') enterOrtuApp();
+                    else if (currentUser.role === 'guru') enterGuruApp();
+                } catch (e) {
+                    safeRemoveItem('literasi_session');
+                }
+            }
+        };
+    </script>
+</body>
+</html>
