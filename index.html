@@ -328,6 +328,124 @@
                 </div>
             </div>
 
+            <!-- Hasil Kuis -->
+            <div id="siswa-result-view" class="hidden">
+                <div class="bg-white rounded-3xl shadow-lg p-6 sm:p-8 text-center border-2 border-emerald-100">
+                    <div class="text-6xl mb-3">🎉</div>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-1">Kuis Selesai!</h2>
+                    <p id="result-story-title" class="text-sm font-semibold text-indigo-600 mb-4"></p>
+                    <div class="inline-flex flex-col items-center justify-center w-32 h-32 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-lg mb-4">
+                        <span class="text-xs font-semibold uppercase tracking-wide">Nilai</span>
+                        <span id="result-score" class="text-4xl font-bold leading-none mt-1">0</span>
+                    </div>
+                    <p id="result-detail" class="text-sm font-bold text-slate-700 mb-1"></p>
+                    <p id="result-message" class="text-sm text-slate-500 mb-6"></p>
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button onclick="showSiswaHome()" class="px-6 py-3 bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-bold rounded-xl shadow hover:opacity-95 transition">
+                            🏠 Kembali ke Beranda
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================== ORANG TUA APP ======================== -->
+        <div id="ortu-app" class="hidden fade-in">
+            <div class="bg-white rounded-3xl shadow-md p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-3 border-2 border-amber-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl">👨‍👩‍👧</div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 leading-tight">Portal Orang Tua</h2>
+                        <p class="text-xs text-slate-500" id="ortu-header-nisn">NISN Anak: -</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 transition">Keluar</button>
+            </div>
+            <div id="ortu-content"></div>
+        </div>
+
+        <!-- ======================== GURU APP ======================== -->
+        <div id="guru-app" class="hidden fade-in">
+            <!-- Header Guru -->
+            <div class="bg-white rounded-3xl shadow-md p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-3 border-2 border-purple-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-purple-100 flex items-center justify-center text-2xl">👩‍🏫</div>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 leading-tight">Dashboard Guru</h2>
+                        <p class="text-xs text-slate-500">Literasi Ceria SD Negeri Ngebel • <span id="guru-kelas-badge" class="font-bold text-purple-600">Semua Kelas</span></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 font-bold text-xs border border-emerald-200">● Live</span>
+                    <button onclick="logout()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 transition">Keluar</button>
+                </div>
+            </div>
+
+            <!-- Tabs Guru -->
+            <div class="flex flex-wrap gap-2 mb-5">
+                <button id="gtab-rekap" onclick="switchGuruTab('rekap')" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-purple-600 text-white shadow transition">📊 Rekap Nilai Live</button>
+                <button id="gtab-bacaan" onclick="switchGuruTab('bacaan')" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">📖 Riwayat Bacaan</button>
+                <button id="gtab-ranking" onclick="switchGuruTab('ranking')" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">🏆 Ranking Kelas</button>
+                <button id="gtab-siswa" onclick="switchGuruTab('siswa')" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">👨‍🎓 Data Siswa</button>
+                <button id="gtab-tambah" onclick="switchGuruTab('tambah')" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">➕ Tambah Cerita & Soal</button>
+            </div>
+
+            <!-- Tab 1: Rekap Nilai Live -->
+            <div id="gpanel-rekap">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500">Total Kuis Selesai</p>
+                        <p id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500">Rata-rata Nilai</p>
+                        <p id="stat-avg" class="text-2xl font-bold text-sky-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500">Nilai Tertinggi</p>
+                        <p id="stat-max" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
+                        <p class="text-xs text-slate-500">Siswa Aktif</p>
+                        <p id="stat-siswa" class="text-2xl font-bold text-purple-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3xl shadow p-5 border border-slate-100">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <h3 class="text-lg font-bold text-slate-800">📊 Rekap Nilai Rata-rata Live</h3>
+                        <div class="flex flex-wrap gap-2">
+                            <input type="text" id="filter-search" oninput="renderGuruRekap()" placeholder="Cari Nama / NISN..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-purple-500 focus:outline-none">
+                            <select id="filter-kelas" onchange="renderGuruRekap()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                <option value="all">Semua Kelas</option>
+                                <option value="1">Kelas 1</option>
+                                <option value="2">Kelas 2</option>
+                                <option value="3">Kelas 3</option>
+                                <option value="4">Kelas 4</option>
+                                <option value="5">Kelas 5</option>
+                                <option value="6">Kelas 6</option>
+                            </select>
+                            <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition">⬇ Export CSV</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                                <tr>
+                                    <th class="p-3 rounded-l-xl">Terakhir</th>
+                                    <th class="p-3">NISN</th>
+                                    <th class="p-3">Nama Siswa</th>
+                                    <th class="p-3">Kelas</th>
+                                    <th class="p-3">Jumlah Kuis</th>
+                                    <th class="p-3 rounded-r-xl text-right">Rata-rata</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rekap-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
             <!-- Tab 2: Riwayat Bacaan (Daftar ke Bawah) -->
             <div id="gpanel-bacaan" class="hidden">
                 <div class="bg-white rounded-3xl shadow p-5 border border-slate-100">
