@@ -220,9 +220,17 @@
             <!-- Kuis -->
             <div id="siswa-quiz-view" class="hidden">
                 <div class="bg-white rounded-3xl shadow-lg p-6 sm:p-8 border-2 border-indigo-100">
-                    <div class="flex items-center justify-between mb-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <span id="quiz-progress-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700"></span>
-                        <span id="quiz-tag-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700"></span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="toggleQuizStory()" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-800 transition">📖 Lihat Bacaan</button>
+                            <span id="quiz-tag-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-700"></span>
+                        </div>
+                    </div>
+                    <!-- Panel Bacaan di dalam Kuis (bisa dibuka/tutup) -->
+                    <div id="quiz-story-panel" class="hidden mb-4 bg-amber-50 border-l-4 border-amber-400 rounded-2xl p-4 text-sm leading-relaxed text-slate-700 max-h-56 overflow-y-auto whitespace-pre-line">
+                        <div class="font-bold text-slate-800 mb-1" id="quiz-story-title"></div>
+                        <div id="quiz-story-text"></div>
                     </div>
                     <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-5">
                         <div id="quiz-progress-bar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 0%"></div>
@@ -231,124 +239,13 @@
                     <h3 id="quiz-question" class="text-xl font-bold text-slate-800 text-center mb-6"></h3>
                     <div id="quiz-options" class="grid grid-cols-1 gap-3"></div>
                     <div id="quiz-feedback" class="mt-4 text-center font-bold text-sm min-h-[24px]"></div>
-                    <button id="quiz-next-btn" onclick="nextQuestion()" class="hidden w-full mt-4 py-3 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-xl shadow transition">
-                        Pertanyaan Berikutnya ➡
-                    </button>
-                </div>
-            </div>
-
-            <!-- Hasil Kuis -->
-            <div id="siswa-result-view" class="hidden">
-                <div class="bg-white rounded-3xl shadow-lg p-8 text-center border-2 border-emerald-100 max-w-lg mx-auto">
-                    <div class="text-7xl mb-3">🎉</div>
-                    <h2 class="text-2xl font-bold text-slate-800">Kuis Selesai!</h2>
-                    <p id="result-story-title" class="text-sm text-slate-500 mb-4"></p>
-                    <div id="result-score" class="text-6xl font-bold text-sky-600 my-4">0</div>
-                    <p id="result-detail" class="text-sm font-semibold text-slate-600 mb-2"></p>
-                    <p id="result-message" class="text-base font-bold text-emerald-600 mb-6"></p>
-                    <button onclick="showSiswaHome()" class="w-full py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-xl shadow transition">
-                        Kembali ke Daftar Cerita
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- ======================== ORANG TUA APP ======================== -->
-        <div id="ortu-app" class="hidden fade-in">
-            <div class="bg-white rounded-3xl shadow-md p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-3 border-2 border-amber-100">
-                <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl">👨‍👩‍👧</div>
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-800">Portal Orang Tua</h2>
-                        <p class="text-xs text-slate-500" id="ortu-header-nisn">NISN Anak: -</p>
-                    </div>
-                </div>
-                <button onclick="logout()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 transition">Keluar</button>
-            </div>
-
-            <div id="ortu-content"></div>
-        </div>
-
-        <!-- ======================== GURU DASHBOARD ======================== -->
-        <div id="guru-app" class="hidden fade-in">
-            <!-- Header Guru -->
-            <div class="bg-white rounded-3xl shadow-md p-4 sm:p-5 mb-5 flex flex-wrap items-center justify-between gap-3 border-2 border-purple-100">
-                <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-purple-100 flex items-center justify-center text-2xl">👩‍🏫</div>
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                            Dashboard Guru
-                            <span id="guru-kelas-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-700">Semua Kelas</span>
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
-                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> LIVE
-                            </span>
-                        </h2>
-                        <p class="text-xs text-slate-500">Pemantauan Nilai Real-Time, Riwayat Bacaan & Kelola Soal</p>
-                    </div>
-                </div>
-                <button onclick="logout()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 transition">Keluar</button>
-            </div>
-
-            <!-- Tabs Guru -->
-            <div class="flex flex-wrap gap-2 mb-5">
-                <button onclick="switchGuruTab('rekap')" id="gtab-rekap" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-purple-600 text-white shadow transition">📊 Rekap Nilai Live</button>
-                <button onclick="switchGuruTab('bacaan')" id="gtab-bacaan" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">📖 Riwayat Bacaan</button>
-                <button onclick="switchGuruTab('ranking')" id="gtab-ranking" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">🏆 Ranking Kelas</button>
-                <button onclick="switchGuruTab('siswa')" id="gtab-siswa" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">👨‍🎓 Data Siswa</button>
-                <button onclick="switchGuruTab('tambah')" id="gtab-tambah" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-white text-slate-600 hover:bg-purple-50 transition">➕ Tambah Cerita & Soal</button>
-            </div>
-
-            <!-- Tab 1: Rekap Nilai -->
-            <div id="gpanel-rekap">
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
-                        <p class="text-xs text-slate-500 font-semibold">Total Pengerjaan</p>
-                        <p id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">0</p>
-                    </div>
-                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
-                        <p class="text-xs text-slate-500 font-semibold">Rata-rata Nilai</p>
-                        <p id="stat-avg" class="text-2xl font-bold text-sky-600 mt-1">0</p>
-                    </div>
-                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
-                        <p class="text-xs text-slate-500 font-semibold">Nilai Tertinggi</p>
-                        <p id="stat-max" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
-                    </div>
-                    <div class="bg-white rounded-2xl p-4 shadow border border-slate-100">
-                        <p class="text-xs text-slate-500 font-semibold">Jumlah Siswa</p>
-                        <p id="stat-siswa" class="text-2xl font-bold text-purple-600 mt-1">0</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-3xl shadow p-5 border border-slate-100">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                        <div class="flex flex-wrap gap-2 flex-1">
-                            <input type="text" id="filter-search" oninput="renderGuruRekap()" placeholder="Cari Nama / NISN..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:border-purple-500 focus:outline-none">
-                            <select id="filter-kelas" onchange="renderGuruRekap()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                                <option value="all">Semua Kelas</option>
-                                <option value="1">Kelas 1</option>
-                                <option value="2">Kelas 2</option>
-                                <option value="3">Kelas 3</option>
-                                <option value="4">Kelas 4</option>
-                                <option value="5">Kelas 5</option>
-                                <option value="6">Kelas 6</option>
-                            </select>
-                        </div>
-                        <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow transition">⬇ Export CSV</button>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
-                                <tr>
-                                    <th class="p-3 rounded-l-xl">Update Terakhir</th>
-                                    <th class="p-3">NISN</th>
-                                    <th class="p-3">Nama Siswa</th>
-                                    <th class="p-3">Kelas</th>
-                                    <th class="p-3">Jumlah Kuis</th>
-                                    <th class="p-3 rounded-r-xl text-right">Nilai Rata-rata</th>
-                                </tr>
-                            </thead>
-                            <tbody id="rekap-tbody" class="divide-y divide-slate-100"></tbody>
-                        </table>
+                    <div class="flex flex-wrap items-center justify-between gap-3 mt-5">
+                        <button id="quiz-prev-btn" type="button" onclick="prevQuestion()" class="flex-1 sm:flex-none px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed">
+                            ⬅ Soal Sebelumnya
+                        </button>
+                        <button id="quiz-next-btn" type="button" onclick="nextQuestion()" class="flex-1 sm:flex-none px-5 py-2.5 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-xl shadow transition">
+                            Soal Selanjutnya ➡
+                        </button>
                     </div>
                 </div>
             </div>
@@ -780,15 +677,19 @@
         function initFirebaseListeners() {
             if (!db) return;
 
-            // Sinkronisasi Real-Time: Cerita & Soal
+            // Sinkronisasi Real-Time: Cerita & Soal (hanya render ulang jika data berubah)
             db.collection('stories').onSnapshot((snap) => {
                 const list = [];
                 snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
                 if (list.length > 0) {
-                    saveStories(list);
-                    if (currentUser && currentUser.role === 'siswa') {
-                        const home = document.getElementById('siswa-home');
-                        if (home && !home.classList.contains('hidden')) showSiswaHome();
+                    const prevJson = JSON.stringify(getStories());
+                    const nextJson = JSON.stringify(list);
+                    if (prevJson !== nextJson) {
+                        saveStories(list);
+                        if (currentUser && currentUser.role === 'siswa') {
+                            const home = document.getElementById('siswa-home');
+                            if (home && !home.classList.contains('hidden')) showSiswaHome();
+                        }
                     }
                 } else {
                     // Seed default stories ke Firestore jika masih kosong
@@ -841,6 +742,7 @@
         let activeStory = null;
         let currentQIndex = 0;
         let quizScore = 0;
+        let userAnswers = [];
         let liveInterval = null;
 
         // ======================== UI HELPERS ========================
@@ -1087,9 +989,18 @@
             stopSpeech();
             currentQIndex = 0;
             quizScore = 0;
+            userAnswers = new Array(activeStory.questions.length).fill(null);
+            document.getElementById('quiz-story-title').innerText = activeStory.title;
+            document.getElementById('quiz-story-text').innerText = activeStory.text;
+            document.getElementById('quiz-story-panel').classList.add('hidden');
             document.getElementById('siswa-story-view').classList.add('hidden');
             document.getElementById('siswa-quiz-view').classList.remove('hidden');
             renderQuestion();
+        }
+
+        function toggleQuizStory() {
+            const panel = document.getElementById('quiz-story-panel');
+            if (panel) panel.classList.toggle('hidden');
         }
 
         function renderQuestion() {
@@ -1097,21 +1008,46 @@
             const q = activeStory.questions[currentQIndex];
             document.getElementById('quiz-progress-badge').innerText = `Soal ${currentQIndex + 1} dari ${total}`;
             document.getElementById('quiz-tag-badge').innerText = q.tag || '5W+1H';
-            document.getElementById('quiz-progress-bar').style.width = `${((currentQIndex) / total) * 100}%`;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQIndex + 1) / total) * 100}%`;
             document.getElementById('quiz-visual').innerText = q.emoji || '❓';
             document.getElementById('quiz-question').innerText = q.q;
-            document.getElementById('quiz-feedback').innerText = '';
-            document.getElementById('quiz-next-btn').classList.add('hidden');
 
+            const savedAns = userAnswers[currentQIndex];
             const optContainer = document.getElementById('quiz-options');
-            optContainer.innerHTML = q.options.map((opt, idx) => `
-                <button onclick="checkAnswer(${idx}, this)" class="opt-btn w-full text-left px-5 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-400 hover:bg-indigo-50 font-semibold text-sm sm:text-base transition">
+            optContainer.innerHTML = q.options.map((opt, idx) => {
+                let cls = "opt-btn w-full text-left px-5 py-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-400 hover:bg-indigo-50 font-semibold text-sm sm:text-base transition";
+                if (savedAns !== null) {
+                    if (idx === q.answer) cls = "opt-btn w-full text-left px-5 py-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-100 text-emerald-800 font-bold text-sm sm:text-base";
+                    else if (idx === savedAns) cls = "opt-btn w-full text-left px-5 py-3.5 rounded-2xl border-2 border-rose-500 bg-rose-100 text-rose-800 font-bold text-sm sm:text-base";
+                }
+                return `<button onclick="checkAnswer(${idx}, this)" ${savedAns !== null ? 'disabled' : ''} class="${cls}">
                     <span class="inline-block w-6 font-bold text-indigo-500">${String.fromCharCode(65 + idx)}.</span> ${opt}
-                </button>
-            `).join('');
+                </button>`;
+            }).join('');
+
+            const fb = document.getElementById('quiz-feedback');
+            if (savedAns === null) {
+                fb.innerText = '';
+            } else if (savedAns === q.answer) {
+                fb.innerText = "✅ Benar! Hebat sekali!";
+                fb.className = "mt-4 text-center font-bold text-sm text-emerald-600";
+            } else {
+                fb.innerText = "❌ Kurang tepat. Jawaban benar ditandai warna hijau.";
+                fb.className = "mt-4 text-center font-bold text-sm text-rose-600";
+            }
+
+            const prevBtn = document.getElementById('quiz-prev-btn');
+            const nextBtn = document.getElementById('quiz-next-btn');
+            if (prevBtn) prevBtn.disabled = currentQIndex <= 0;
+            if (nextBtn) {
+                nextBtn.innerText = currentQIndex === total - 1 ? 'Selesai & Lihat Nilai 🎉' : 'Soal Selanjutnya ➡';
+            }
         }
 
         function checkAnswer(selectedIdx, btn) {
+            if (userAnswers[currentQIndex] !== null) return;
+            userAnswers[currentQIndex] = selectedIdx;
+
             const q = activeStory.questions[currentQIndex];
             const buttons = document.querySelectorAll('.opt-btn');
             buttons.forEach(b => b.disabled = true);
@@ -1128,12 +1064,18 @@
                 fb.innerText = "❌ Kurang tepat. Jawaban benar ditandai warna hijau.";
                 fb.className = "mt-4 text-center font-bold text-sm text-rose-600";
             }
-            document.getElementById('quiz-next-btn').classList.remove('hidden');
+        }
+
+        function prevQuestion() {
+            if (currentQIndex > 0) {
+                currentQIndex--;
+                renderQuestion();
+            }
         }
 
         function nextQuestion() {
-            currentQIndex++;
-            if (currentQIndex < activeStory.questions.length) {
+            if (currentQIndex < activeStory.questions.length - 1) {
+                currentQIndex++;
                 renderQuestion();
             } else {
                 finishQuiz();
