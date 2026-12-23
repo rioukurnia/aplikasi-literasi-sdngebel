@@ -17,10 +17,11 @@
     <!-- Firebase SDK (App, Auth, Firestore) untuk Sinkronisasi Cloud Real-Time -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const updateBadge = (status, text) => {
+            window.__cloudStatus = { status, text };
             if (typeof window.setCloudStatusBadge === 'function') {
                 window.setCloudStatusBadge(status, text);
             }
@@ -44,7 +45,7 @@
                 let currentFbUser = null;
                 let hasNotifiedConnected = false;
 
-                // Simpan koleksi terpisah sesuai Firestore Rules milik Anda:
+                // Koleksi terpisah sesuai Firestore Rules:
                 // /stories/{storyId}, /students/{nisn}, /history/{docId}, /read_history/{docId}
                 window.cloudSaveStory = async (story) => {
                     if (!currentFbUser || !story?.id) return;
@@ -173,11 +174,7 @@
                 const initCloud = async () => {
                     updateBadge('connecting', 'Menghubungkan Cloud...');
                     try {
-                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                            await signInWithCustomToken(auth, __initial_auth_token);
-                        } else {
-                            await signInAnonymously(auth);
-                        }
+                        await signInAnonymously(auth);
                     } catch (err) {
                         console.error("Gagal autentikasi Firebase:", err);
                         updateBadge('offline', 'Mode Lokal (Auth Gagal)');
@@ -186,7 +183,10 @@
 
                 onAuthStateChanged(auth, (user) => {
                     currentFbUser = user;
-                    attachListeners();
+                    if (user && !window.__fbListenersAttached) {
+                        window.__fbListenersAttached = true;
+                        attachListeners();
+                    }
                 });
 
                 initCloud();
@@ -1407,20 +1407,6 @@
             localStorage.setItem('lc_themes', JSON.stringify(themes));
             localStorage.setItem('lc_bg_theme', appBgTheme);
             localStorage.setItem('lc_font_family', appFontFamily);
-
-            if (typeof window.cloudSaveState === 'function') {
-                window.cloudSaveState({
-                    teachers,
-                    students,
-                    stories,
-                    results,
-                    readHistory,
-                    schoolLogo: schoolLogo || "",
-                    themes,
-                    appBgTheme,
-                    appFontFamily
-                });
-            }
         }
 
         window.applyCloudData = function (data) {
@@ -1779,6 +1765,9 @@
             if (readHistory.length > 300) readHistory.length = 300;
             saveData();
             if (typeof window.cloudAddReadHistory === 'function') window.cloudAddReadHistory(readEntry);
+
+            document.getElementById('siswa-home-view').classList.add('hidden');
+            document.getElementById('siswa-quiz-view').classList.add('hidden');
             document.getElementById('siswa-result-view').classList.add('hidden');
             document.getElementById('siswa-read-view').classList.remove('hidden');
 
@@ -1902,6 +1891,9 @@
             results.unshift(resEntry);
             saveData();
             if (typeof window.cloudAddResult === 'function') window.cloudAddResult(resEntry);
+
+            document.getElementById('siswa-quiz-view').classList.add('hidden');
+            document.getElementById('siswa-result-view').classList.remove('hidden');
             document.getElementById('result-story-title').textContent = currentStory.title;
             document.getElementById('result-score').textContent = score;
             document.getElementById('result-detail').textContent = `Benar ${correct} dari ${qs.length} soal`;
@@ -2350,6 +2342,9 @@
 
             if (sharedQuestionImage) {
                 const targetQ = questions.find(q => !q.image) || questions[0];
+                if (targetQ) targetQ.image = sharedQuestionImage;
+            }
+
             const newStory = {
                 id: 'story-' + Date.now(),
                 title,
@@ -2574,6 +2569,9 @@
             applySchoolLogo();
             syncThemeDatalist();
             applyAppearance();
+            if (window.__cloudStatus) {
+                window.setCloudStatusBadge(window.__cloudStatus.status, window.__cloudStatus.text);
+            }
         });
     </script>
 </body>
