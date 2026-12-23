@@ -38,7 +38,7 @@
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
 
-    <!-- ==================== MODAL LIHAT BACAAN (GURU & ORTU) ==================== -->
+    <!-- ==================== MODAL LIHAT BACAAN (GURU & ORANG TUA) ==================== -->
     <div id="modal-bacaan" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden fade-in">
             <div class="p-5 sm:p-6 border-b border-slate-100 flex items-start justify-between gap-4 bg-gradient-to-r from-sky-50 to-indigo-50">
@@ -78,7 +78,7 @@
                         👦 Siswa
                     </button>
                     <button id="tab-btn-ortu" onclick="switchLoginTab('ortu')" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-500 hover:text-slate-700">
-                        👨‍👩‍👧 Ortu
+                        👨‍👩‍👧 Orang Tua
                     </button>
                     <button id="tab-btn-guru" onclick="switchLoginTab('guru')" class="py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-500 hover:text-slate-700">
                         👩‍🏫 Guru
@@ -118,17 +118,17 @@
                 <!-- FORM ORANG TUA -->
                 <form id="form-login-ortu" onsubmit="handleOrtuLogin(event)" class="hidden space-y-4">
                     <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-xs text-slate-600 leading-relaxed">
-                        💡 Pilih <b class="text-slate-800">Wali Murid Kelas</b> untuk memantau peringkat siswa di kelas anak Anda, serta masukkan <b class="text-slate-800">NIS</b> di dalam portal untuk melihat riwayat nilai.
+                        💡 Pilih <b class="text-slate-800">Kelas</b> untuk memantau peringkat siswa di kelas anak Anda, serta masukkan <b class="text-slate-800">NIS</b> di dalam portal untuk melihat riwayat nilai.
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Wali Murid Kelas</label>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Kelas</label>
                         <select id="ortu-kelas" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                            <option value="1">Wali Murid Kelas 1 SD</option>
-                            <option value="2">Wali Murid Kelas 2 SD</option>
-                            <option value="3">Wali Murid Kelas 3 SD</option>
-                            <option value="4">Wali Murid Kelas 4 SD</option>
-                            <option value="5">Wali Murid Kelas 5 SD</option>
-                            <option value="6">Wali Murid Kelas 6 SD</option>
+                            <option value="1">Kelas 1 SD</option>
+                            <option value="2">Kelas 2 SD</option>
+                            <option value="3">Kelas 3 SD</option>
+                            <option value="4">Kelas 4 SD</option>
+                            <option value="5">Kelas 5 SD</option>
+                            <option value="6">Kelas 6 SD</option>
                         </select>
                     </div>
                     <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold text-sm shadow-lg hover:opacity-95 transition">
@@ -455,6 +455,9 @@
                 <button id="gtab-cerita" onclick="switchGuruTab('cerita')" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">
                     ➕ Kelola Cerita &amp; Soal
                 </button>
+                <button id="gtab-admin" onclick="switchGuruTab('admin')" class="hidden px-4 py-2.5 rounded-xl text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">
+                    ⚙️ Admin
+                </button>
             </div>
 
             <!-- PANEL 1: REKAP NILAI LIVE (RATA-RATA PER SISWA) -->
@@ -606,7 +609,7 @@
             <section id="gpanel-cerita" class="hidden space-y-6 fade-in">
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
                     <h3 class="font-extrabold text-slate-800 mb-1">Tambah Cerita Baru &amp; Upload Soal (PDF / Excel / Word)</h3>
-                    <p class="text-xs text-slate-500 mb-4">Mendukung cerita disertai gambar, soal bergambar, serta impor soal dari file <b>PDF</b>, <b>Excel (.xlsx/.xls/.csv)</b>, atau <b>Word (.docx)</b>.</p>
+                    <p class="text-xs text-slate-500 mb-4">Mendukung tema cerita, cerita disertai gambar, soal bergambar, serta impor soal dari file <b>PDF</b>, <b>Excel (.xlsx/.xls/.csv)</b>, atau <b>Word (.docx)</b>.</p>
                     <form onsubmit="handleAddStory(event)" class="space-y-4">
                         <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                             <div class="sm:col-span-2">
@@ -680,6 +683,67 @@
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
                     <h3 class="font-extrabold text-slate-800 mb-4">Daftar Cerita Tersimpan</h3>
                     <div id="guru-stories-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- PANEL 5: KHUSUS ADMIN -->
+            <section id="gpanel-admin" class="hidden space-y-6 fade-in">
+                <!-- Daftar Akun Guru -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100">
+                        <h3 class="font-extrabold text-slate-800">👥 Kelola Akun Guru Terdaftar</h3>
+                        <p class="text-xs text-slate-500">Daftar seluruh akun guru yang memiliki akses ke dashboard.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs font-bold text-slate-500 uppercase">
+                                <tr>
+                                    <th class="px-5 py-3">Nama Guru</th>
+                                    <th class="px-5 py-3">Username</th>
+                                    <th class="px-5 py-3 text-center">Kelas Diampu</th>
+                                    <th class="px-5 py-3 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-teachers-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Backup, Restore & Reset Data -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">
+                        <div>
+                            <h3 class="font-extrabold text-slate-800">💾 Backup &amp; Restore Data</h3>
+                            <p class="text-xs text-slate-500 mt-1">Simpan cadangan seluruh data aplikasi (guru, siswa, cerita, nilai, riwayat) ke file JSON.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="exportBackupJson()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow hover:bg-emerald-700 transition">
+                                ⬇ Download Backup (.json)
+                            </button>
+                            <label class="px-4 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100 transition cursor-pointer">
+                                ⬆ Restore Backup (.json)
+                                <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-rose-100 p-6 space-y-4">
+                        <div>
+                            <h3 class="font-extrabold text-rose-700">🧹 Pengaturan Reset Data</h3>
+                            <p class="text-xs text-slate-500 mt-1">Gunakan tombol ini di awal semester/tahun ajaran baru.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="adminResetResults()" class="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-700 text-xs font-bold hover:bg-amber-100 transition">
+                                Reset Semua Nilai
+                            </button>
+                            <button onclick="adminResetHistory()" class="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-700 text-xs font-bold hover:bg-amber-100 transition">
+                                Reset Riwayat Bacaan
+                            </button>
+                            <button onclick="adminFactoryReset()" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 transition">
+                                Reset Total Aplikasi
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </section>
         </main>
@@ -815,7 +879,7 @@
 
             document.getElementById('login-view')?.classList.add('hidden');
             document.getElementById('ortu-app')?.classList.remove('hidden');
-            document.getElementById('ortu-header-info').textContent = `Wali Murid: Kelas ${kelas} SD`;
+            document.getElementById('ortu-header-info').textContent = `Kelas ${kelas} SD`;
             document.getElementById('ortu-rank-kelas-select').value = kelas;
             document.getElementById('ortu-search-nis').value = '';
             document.getElementById('ortu-child-result').classList.add('hidden');
@@ -835,6 +899,8 @@
             document.getElementById('login-view')?.classList.add('hidden');
             document.getElementById('guru-app')?.classList.remove('hidden');
             document.getElementById('guru-header-info').textContent = `${found.name} • ${found.kelas === 'SEMUA' ? 'Semua Kelas' : 'Kelas ' + found.kelas + ' SD'}`;
+            const adminTabBtn = document.getElementById('gtab-admin');
+            if (adminTabBtn) adminTabBtn.classList.toggle('hidden', found.kelas !== 'SEMUA');
             switchGuruTab('rekap');
             if (liveInterval) clearInterval(liveInterval);
             liveInterval = setInterval(() => {
@@ -1090,7 +1156,7 @@
 
         // ==================== FITUR ORANG TUA ====================
         function changeOrtuRankKelas(kelas) {
-            document.getElementById('ortu-header-info').textContent = `Wali Murid: Kelas ${kelas} SD`;
+            document.getElementById('ortu-header-info').textContent = `Kelas ${kelas} SD`;
             renderOrtuRankings(kelas);
         }
 
@@ -1185,9 +1251,10 @@
         // ==================== DASHBOARD GURU ====================
         function switchGuruTab(tab) {
             activeGuruTab = tab;
-            ['rekap', 'riwayat', 'siswa', 'cerita'].forEach(t => {
+            ['rekap', 'riwayat', 'siswa', 'cerita', 'admin'].forEach(t => {
                 const btn = document.getElementById(`gtab-${t}`);
                 const panel = document.getElementById(`gpanel-${t}`);
+                if (!btn || !panel) return;
                 if (t === tab) {
                     btn.className = 'px-4 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow transition';
                     panel.classList.remove('hidden');
@@ -1200,6 +1267,7 @@
             if (tab === 'riwayat') renderGuruRiwayat();
             if (tab === 'siswa') renderGuruStudents();
             if (tab === 'cerita') renderGuruStories();
+            if (tab === 'admin') renderAdminTeachers();
         }
 
         // Rekap Nilai Live -> RATA-RATA PER SISWA
@@ -1650,6 +1718,94 @@
                     </div>
                 </div>
             `).join('');
+        }
+
+        // ==================== FITUR KHUSUS ADMIN ====================
+        function renderAdminTeachers() {
+            const tbody = document.getElementById('admin-teachers-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = teachers.map(t => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-5 py-3 font-bold text-slate-800">${t.name}</td>
+                    <td class="px-5 py-3 font-mono text-xs text-slate-600">${t.username}</td>
+                    <td class="px-5 py-3 text-center">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${t.kelas === 'SEMUA' ? 'bg-indigo-100 text-indigo-700' : 'bg-sky-50 text-sky-700'}">
+                            ${t.kelas === 'SEMUA' ? 'Semua Kelas (Admin)' : 'Kelas ' + t.kelas + ' SD'}
+                        </span>
+                    </td>
+                    <td class="px-5 py-3 text-center">
+                        ${t.username === 'guru' ? `<span class="text-xs text-slate-400 font-semibold">Utama</span>` : `<button onclick="deleteTeacher('${t.username}')" class="px-3 py-1 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">Hapus</button>`}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function deleteTeacher(username) {
+            if (username === 'guru') return;
+            teachers = teachers.filter(t => t.username !== username);
+            saveData();
+            renderAdminTeachers();
+            showToast(`Akun guru "${username}" berhasil dihapus.`, 'info');
+        }
+
+        function exportBackupJson() {
+            const payload = { teachers, students, stories, results, readHistory, exportedAt: new Date().toISOString() };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `backup_literasi_sdn_ngebel_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup data berhasil diunduh!', 'success');
+        }
+
+        async function importBackupJson(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const data = JSON.parse(text);
+                if (Array.isArray(data.teachers)) teachers = data.teachers;
+                if (Array.isArray(data.students)) students = data.students;
+                if (Array.isArray(data.stories)) stories = data.stories;
+                if (Array.isArray(data.results)) results = data.results;
+                if (Array.isArray(data.readHistory)) readHistory = data.readHistory;
+                saveData();
+                renderAdminTeachers();
+                showToast('Data berhasil dipulihkan dari backup!', 'success');
+            } catch (err) {
+                showToast('File backup JSON tidak valid.', 'error');
+            }
+            event.target.value = '';
+        }
+
+        function adminResetResults() {
+            results = [];
+            saveData();
+            showToast('Semua nilai kuis berhasil direset.', 'info');
+        }
+
+        function adminResetHistory() {
+            readHistory = [];
+            saveData();
+            showToast('Semua riwayat bacaan berhasil direset.', 'info');
+        }
+
+        function adminFactoryReset() {
+            localStorage.removeItem('lc_teachers');
+            localStorage.removeItem('lc_students');
+            localStorage.removeItem('lc_stories');
+            localStorage.removeItem('lc_results');
+            localStorage.removeItem('lc_read_history');
+            teachers = [...DEFAULT_TEACHERS];
+            students = [];
+            stories = [...DEFAULT_STORIES];
+            results = [];
+            readHistory = [];
+            saveData();
+            renderAdminTeachers();
+            showToast('Aplikasi berhasil direset ke pengaturan awal.', 'success');
         }
     </script>
 </body>
