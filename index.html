@@ -18,7 +18,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const updateBadge = (status, text) => {
             if (typeof window.setCloudStatusBadge === 'function') {
@@ -26,18 +26,15 @@
             }
         };
 
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'literasi-sdn-ngebel';
-        let fbConfig = null;
-        try {
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                fbConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-            }
-        } catch (e) {
-            console.warn("Konfigurasi Firebase tidak valid:", e);
-        }
-
-        // Jika dijalankan mandiri di GitHub Pages, Anda bisa mengisi objek firebaseConfig di bawah ini:
-        // const fbConfig = { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." };
+        const fbConfig = {
+            apiKey: "AIzaSyC1dqsb5WXNu56X7kyb-_0c7TeJYfqltuU",
+            authDomain: "literasi-sd-ngebel.firebaseapp.com",
+            databaseURL: "https://literasi-sd-ngebel-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "literasi-sd-ngebel",
+            storageBucket: "literasi-sd-ngebel.firebasestorage.app",
+            messagingSenderId: "449878255920",
+            appId: "1:449878255920:web:a593fe604b81fa5483c0f5"
+        };
 
         if (fbConfig) {
             try {
@@ -47,19 +44,130 @@
                 let currentFbUser = null;
                 let hasNotifiedConnected = false;
 
-                const appDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'literasi_state', 'main');
-
-                window.cloudSaveState = async (payload) => {
-                    if (!currentFbUser) return;
+                // Simpan koleksi terpisah sesuai Firestore Rules milik Anda:
+                // /stories/{storyId}, /students/{nisn}, /history/{docId}, /read_history/{docId}
+                window.cloudSaveStory = async (story) => {
+                    if (!currentFbUser || !story?.id) return;
                     try {
-                        await setDoc(appDocRef, {
-                            ...payload,
+                        await setDoc(doc(db, 'stories', String(story.id)), {
+                            ...story,
                             updatedAt: new Date().toISOString()
                         }, { merge: true });
                     } catch (err) {
-                        console.error("Gagal menyimpan ke cloud:", err);
+                        console.error("Gagal menyimpan cerita ke cloud:", err);
                         updateBadge('offline', 'Gagal Sinkronisasi');
                     }
+                };
+
+                window.cloudDeleteStory = async (storyId) => {
+                    if (!currentFbUser || !storyId) return;
+                    try {
+                        await deleteDoc(doc(db, 'stories', String(storyId)));
+                    } catch (err) {
+                        console.error("Gagal menghapus cerita di cloud:", err);
+                    }
+                };
+
+                window.cloudSaveStudent = async (student) => {
+                    if (!currentFbUser || !student?.nisn) return;
+                    try {
+                        await setDoc(doc(db, 'students', String(student.nisn)), {
+                            ...student,
+                            updatedAt: new Date().toISOString()
+                        }, { merge: true });
+                    } catch (err) {
+                        console.error("Gagal menyimpan siswa ke cloud:", err);
+                    }
+                };
+
+                window.cloudDeleteStudent = async (nisn) => {
+                    if (!currentFbUser || !nisn) return;
+                    try {
+                        await deleteDoc(doc(db, 'students', String(nisn)));
+                    } catch (err) {
+                        console.error("Gagal menghapus siswa di cloud:", err);
+                    }
+                };
+
+                window.cloudAddResult = async (resultObj) => {
+                    if (!resultObj) return;
+                    try {
+                        const docId = resultObj.id || ('res-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+                        await setDoc(doc(db, 'history', docId), {
+                            ...resultObj,
+                            id: docId,
+                            createdAt: new Date().toISOString()
+                        });
+                    } catch (err) {
+                        console.error("Gagal menyimpan nilai ke cloud:", err);
+                    }
+                };
+
+                window.cloudAddReadHistory = async (readObj) => {
+                    if (!readObj) return;
+                    try {
+                        const docId = readObj.id || ('read-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6));
+                        await setDoc(doc(db, 'read_history', docId), {
+                            ...readObj,
+                            id: docId,
+                            createdAt: new Date().toISOString()
+                        });
+                    } catch (err) {
+                        console.error("Gagal menyimpan riwayat bacaan ke cloud:", err);
+                    }
+                };
+
+                const attachListeners = () => {
+                    const markOnline = () => {
+                        if (!hasNotifiedConnected) {
+                            hasNotifiedConnected = true;
+                            updateBadge('online', 'Cloud Aktif');
+                            if (typeof window.showToast === 'function') {
+                                window.showToast('☁️ Terhubung ke Cloud! Data tersinkronisasi real-time.', 'success');
+                            }
+                        }
+                    };
+
+                    onSnapshot(collection(db, 'stories'), (snap) => {
+                        markOnline();
+                        const cloudStories = [];
+                        snap.forEach(d => cloudStories.push({ id: d.id, ...d.data() }));
+                        if (cloudStories.length > 0 && typeof window.applyCloudData === 'function') {
+                            window.applyCloudData({ stories: cloudStories });
+                        }
+                    }, (err) => {
+                        console.error("Error listener stories:", err);
+                        updateBadge('offline', 'Mode Lokal (Rules/Offline)');
+                    });
+
+                    onSnapshot(collection(db, 'students'), (snap) => {
+                        markOnline();
+                        const cloudStudents = [];
+                        snap.forEach(d => cloudStudents.push({ nisn: d.id, ...d.data() }));
+                        if (typeof window.applyCloudData === 'function') {
+                            window.applyCloudData({ students: cloudStudents });
+                        }
+                    }, (err) => console.error("Error listener students:", err));
+
+                    onSnapshot(collection(db, 'history'), (snap) => {
+                        markOnline();
+                        const cloudResults = [];
+                        snap.forEach(d => cloudResults.push({ id: d.id, ...d.data() }));
+                        cloudResults.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                        if (typeof window.applyCloudData === 'function') {
+                            window.applyCloudData({ results: cloudResults });
+                        }
+                    }, (err) => console.error("Error listener history:", err));
+
+                    onSnapshot(collection(db, 'read_history'), (snap) => {
+                        markOnline();
+                        const cloudRead = [];
+                        snap.forEach(d => cloudRead.push({ id: d.id, ...d.data() }));
+                        cloudRead.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                        if (typeof window.applyCloudData === 'function') {
+                            window.applyCloudData({ readHistory: cloudRead });
+                        }
+                    }, (err) => console.error("Error listener read_history:", err));
                 };
 
                 const initCloud = async () => {
@@ -78,24 +186,7 @@
 
                 onAuthStateChanged(auth, (user) => {
                     currentFbUser = user;
-                    if (!user) return;
-                    onSnapshot(appDocRef, (snap) => {
-                        if (!hasNotifiedConnected) {
-                            hasNotifiedConnected = true;
-                            updateBadge('online', 'Cloud Aktif');
-                            if (typeof window.showToast === 'function') {
-                                window.showToast('☁️ Terhubung ke Cloud! Data tersinkronisasi real-time.', 'success');
-                            }
-                        }
-                        if (!snap.exists()) return;
-                        const data = snap.data();
-                        if (typeof window.applyCloudData === 'function') {
-                            window.applyCloudData(data);
-                        }
-                    }, (error) => {
-                        console.error("Error listener Firestore:", error);
-                        updateBadge('offline', 'Mode Lokal (Offline)');
-                    });
+                    attachListeners();
                 });
 
                 initCloud();
@@ -1517,8 +1608,10 @@
 
             currentUser = { role: 'siswa', nisn, nama, kelas };
             if (!students.some(s => s.nisn === nisn)) {
-                students.push({ nisn, nama, kelas });
+                const newStudent = { nisn, nama, kelas };
+                students.push(newStudent);
                 saveData();
+                if (typeof window.cloudSaveStudent === 'function') window.cloudSaveStudent(newStudent);
             }
 
             document.getElementById('login-view').classList.add('hidden');
@@ -1673,19 +1766,19 @@
             currentStory = currentKelasStories[idx];
             if (!currentStory) return;
 
-            readHistory.unshift({
+            const readEntry = {
+                id: 'read-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
                 nisn: currentUser.nisn,
                 nama: currentUser.nama,
                 kelas: currentUser.kelas,
                 storyId: currentStory.id,
                 storyTitle: currentStory.title,
                 time: new Date().toLocaleString('id-ID')
-            });
+            };
+            readHistory.unshift(readEntry);
             if (readHistory.length > 300) readHistory.length = 300;
             saveData();
-
-            document.getElementById('siswa-home-view').classList.add('hidden');
-            document.getElementById('siswa-quiz-view').classList.add('hidden');
+            if (typeof window.cloudAddReadHistory === 'function') window.cloudAddReadHistory(readEntry);
             document.getElementById('siswa-result-view').classList.add('hidden');
             document.getElementById('siswa-read-view').classList.remove('hidden');
 
@@ -1794,7 +1887,8 @@
             });
             const score = Math.round((correct / qs.length) * 100);
 
-            results.unshift({
+            const resEntry = {
+                id: 'res-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
                 nisn: currentUser.nisn,
                 nama: currentUser.nama,
                 kelas: currentUser.kelas,
@@ -1804,11 +1898,10 @@
                 total: qs.length,
                 score,
                 time: new Date().toLocaleString('id-ID')
-            });
+            };
+            results.unshift(resEntry);
             saveData();
-
-            document.getElementById('siswa-quiz-view').classList.add('hidden');
-            document.getElementById('siswa-result-view').classList.remove('hidden');
+            if (typeof window.cloudAddResult === 'function') window.cloudAddResult(resEntry);
             document.getElementById('result-story-title').textContent = currentStory.title;
             document.getElementById('result-score').textContent = score;
             document.getElementById('result-detail').textContent = `Benar ${correct} dari ${qs.length} soal`;
@@ -1990,15 +2083,17 @@
             const kelas = document.getElementById('std-kelas').value;
             if (!nisn || !nama) return;
             const existing = students.find(s => s.nisn === nisn);
+            const stdObj = { nisn, nama, kelas };
             if (existing) {
                 existing.nama = nama;
                 existing.kelas = kelas;
                 showToast('Data siswa diperbarui!', 'info');
             } else {
-                students.push({ nisn, nama, kelas });
+                students.push(stdObj);
                 showToast('Siswa baru berhasil ditambahkan!', 'success');
             }
             saveData();
+            if (typeof window.cloudSaveStudent === 'function') window.cloudSaveStudent(stdObj);
             e.target.reset();
             renderGuruStudents();
         }
@@ -2006,6 +2101,7 @@
         function deleteStudent(nisn) {
             students = students.filter(s => s.nisn !== nisn);
             saveData();
+            if (typeof window.cloudDeleteStudent === 'function') window.cloudDeleteStudent(nisn);
             renderGuruStudents();
             showToast('Data siswa dihapus.', 'info');
         }
@@ -2254,10 +2350,7 @@
 
             if (sharedQuestionImage) {
                 const targetQ = questions.find(q => !q.image) || questions[0];
-                targetQ.image = sharedQuestionImage;
-            }
-
-            stories.unshift({
+            const newStory = {
                 id: 'story-' + Date.now(),
                 title,
                 tema,
@@ -2266,8 +2359,10 @@
                 content,
                 image: storyImage,
                 questions
-            });
+            };
+            stories.unshift(newStory);
             saveData();
+            if (typeof window.cloudSaveStory === 'function') window.cloudSaveStory(newStory);
             e.target.reset();
             clearStoryImagePreview();
             renderGuruStories();
@@ -2277,6 +2372,7 @@
         function deleteStory(id) {
             stories = stories.filter(s => s.id !== id);
             saveData();
+            if (typeof window.cloudDeleteStory === 'function') window.cloudDeleteStory(id);
             renderGuruStories();
             showToast('Cerita dihapus.', 'info');
         }
