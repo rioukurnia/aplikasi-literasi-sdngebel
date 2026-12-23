@@ -6,8 +6,8 @@
     <title>Literasi Ceria SD Negeri Ngebel</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Inter, Poppins, Nunito, Comic Neue, Quicksand -->
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
     <!-- SheetJS (XLSX) untuk membaca & menulis file Excel -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- PDF.js untuk membaca file PDF -->
@@ -731,6 +731,37 @@
                     </div>
                 </div>
 
+                <!-- Pengaturan Tampilan (Background & Font) -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 space-y-4">
+                    <div>
+                        <h3 class="font-extrabold text-slate-800">🎨 Pengaturan Tema Background &amp; Font</h3>
+                        <p class="text-xs text-slate-500 mt-1">Ubah warna latar belakang dan jenis huruf aplikasi secara langsung.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Tema Background</label>
+                            <select id="admin-bg-theme" onchange="handleAdminAppearanceChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="blue">Biru Ceria (Default)</option>
+                                <option value="green">Hijau Alam</option>
+                                <option value="purple">Ungu Kreatif</option>
+                                <option value="warm">Krem Hangat</option>
+                                <option value="sunset">Senja Ceria</option>
+                                <option value="dark">Gelap Elegan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Font (Huruf)</label>
+                            <select id="admin-font-family" onchange="handleAdminAppearanceChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="Inter">Inter (Modern &amp; Rapi)</option>
+                                <option value="Poppins">Poppins (Bulat &amp; Bersahabat)</option>
+                                <option value="Nunito">Nunito (Lembut untuk Anak SD)</option>
+                                <option value="Quicksand">Quicksand (Ringan &amp; Ceria)</option>
+                                <option value="Comic Neue">Comic Neue (Gaya Komik Edukatif)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Daftar Akun Guru -->
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                     <div class="p-5 border-b border-slate-100">
@@ -858,6 +889,17 @@
         let readHistory = JSON.parse(localStorage.getItem('lc_read_history')) || [];
         let schoolLogo = localStorage.getItem('lc_school_logo') || "";
         let themes = JSON.parse(localStorage.getItem('lc_themes')) || [...DEFAULT_THEMES];
+        let appBgTheme = localStorage.getItem('lc_bg_theme') || "blue";
+        let appFontFamily = localStorage.getItem('lc_font_family') || "Inter";
+
+        const BG_THEME_MAP = {
+            blue: { body: '#f0f7ff', login: 'bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-600' },
+            green: { body: '#ecfdf5', login: 'bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700' },
+            purple: { body: '#f5f3ff', login: 'bg-gradient-to-br from-fuchsia-600 via-purple-600 to-indigo-700' },
+            warm: { body: '#fffbeb', login: 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500' },
+            sunset: { body: '#fff1f2', login: 'bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400' },
+            dark: { body: '#0f172a', login: 'bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950' }
+        };
 
         let currentUser = null;
         let currentKelasStories = [];
@@ -876,6 +918,34 @@
             localStorage.setItem('lc_read_history', JSON.stringify(readHistory));
             localStorage.setItem('lc_school_logo', schoolLogo);
             localStorage.setItem('lc_themes', JSON.stringify(themes));
+            localStorage.setItem('lc_bg_theme', appBgTheme);
+            localStorage.setItem('lc_font_family', appFontFamily);
+        }
+
+        function applyAppearance() {
+            const themeCfg = BG_THEME_MAP[appBgTheme] || BG_THEME_MAP.blue;
+            document.body.style.backgroundColor = themeCfg.body;
+            document.body.style.fontFamily = `'${appFontFamily}', sans-serif`;
+
+            const loginView = document.getElementById('login-view');
+            if (loginView) {
+                loginView.className = `min-h-screen flex items-center justify-center p-4 ${themeCfg.login}`;
+            }
+
+            const bgSelect = document.getElementById('admin-bg-theme');
+            if (bgSelect) bgSelect.value = appBgTheme;
+            const fontSelect = document.getElementById('admin-font-family');
+            if (fontSelect) fontSelect.value = appFontFamily;
+        }
+
+        function handleAdminAppearanceChange() {
+            const bgSelect = document.getElementById('admin-bg-theme');
+            const fontSelect = document.getElementById('admin-font-family');
+            if (bgSelect) appBgTheme = bgSelect.value;
+            if (fontSelect) appFontFamily = fontSelect.value;
+            saveData();
+            applyAppearance();
+            showToast('Tema background & font berhasil diperbarui!', 'success');
         }
 
         function applySchoolLogo() {
@@ -910,6 +980,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             applySchoolLogo();
             syncThemeDatalist();
+            applyAppearance();
         });
 
         // ==================== LOGIN & AUTH ====================
@@ -1362,7 +1433,7 @@
             if (tab === 'riwayat') renderGuruRiwayat();
             if (tab === 'siswa') renderGuruStudents();
             if (tab === 'cerita') { syncThemeDatalist(); renderGuruStories(); }
-            if (tab === 'admin') { renderAdminTeachers(); renderAdminThemes(); applySchoolLogo(); }
+            if (tab === 'admin') { renderAdminTeachers(); renderAdminThemes(); applySchoolLogo(); applyAppearance(); }
         }
 
         function renderGuruRekap() {
@@ -1904,7 +1975,7 @@
         }
 
         function exportBackupJson() {
-            const payload = { teachers, students, stories, results, readHistory, schoolLogo, themes, exportedAt: new Date().toISOString() };
+            const payload = { teachers, students, stories, results, readHistory, schoolLogo, themes, appBgTheme, appFontFamily, exportedAt: new Date().toISOString() };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1928,9 +1999,12 @@
                 if (Array.isArray(data.readHistory)) readHistory = data.readHistory;
                 if (typeof data.schoolLogo === 'string') schoolLogo = data.schoolLogo;
                 if (Array.isArray(data.themes)) themes = data.themes;
+                if (typeof data.appBgTheme === 'string') appBgTheme = data.appBgTheme;
+                if (typeof data.appFontFamily === 'string') appFontFamily = data.appFontFamily;
                 saveData();
                 applySchoolLogo();
                 syncThemeDatalist();
+                applyAppearance();
                 renderAdminTeachers();
                 renderAdminThemes();
                 showToast('Data berhasil dipulihkan dari backup!', 'success');
@@ -1960,6 +2034,8 @@
             localStorage.removeItem('lc_read_history');
             localStorage.removeItem('lc_school_logo');
             localStorage.removeItem('lc_themes');
+            localStorage.removeItem('lc_bg_theme');
+            localStorage.removeItem('lc_font_family');
             teachers = [...DEFAULT_TEACHERS];
             students = [];
             stories = [...DEFAULT_STORIES];
@@ -1967,9 +2043,12 @@
             readHistory = [];
             schoolLogo = "";
             themes = [...DEFAULT_THEMES];
+            appBgTheme = "blue";
+            appFontFamily = "Inter";
             saveData();
             applySchoolLogo();
             syncThemeDatalist();
+            applyAppearance();
             renderAdminTeachers();
             renderAdminThemes();
             showToast('Aplikasi berhasil direset ke pengaturan awal.', 'success');
