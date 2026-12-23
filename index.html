@@ -117,12 +117,22 @@
 
                 <!-- FORM ORANG TUA -->
                 <form id="form-login-ortu" onsubmit="handleOrtuLogin(event)" class="hidden space-y-4">
-                    <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Masukkan NIS Putra/Putri Anda</label>
-                        <input id="ortu-nisn" type="text" required placeholder="Contoh: 1234" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-xs text-slate-600 leading-relaxed">
+                        💡 Pilih <b class="text-slate-800">Wali Murid Kelas</b> untuk memantau peringkat siswa di kelas anak Anda, serta masukkan <b class="text-slate-800">NIS</b> di dalam portal untuk melihat riwayat nilai.
                     </div>
-                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold text-sm shadow-lg hover:opacity-95 transition">
-                        Pantau Perkembangan Anak 📊
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Wali Murid Kelas</label>
+                        <select id="ortu-kelas" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                            <option value="1">Wali Murid Kelas 1 SD</option>
+                            <option value="2">Wali Murid Kelas 2 SD</option>
+                            <option value="3">Wali Murid Kelas 3 SD</option>
+                            <option value="4">Wali Murid Kelas 4 SD</option>
+                            <option value="5">Wali Murid Kelas 5 SD</option>
+                            <option value="6">Wali Murid Kelas 6 SD</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold text-sm shadow-lg hover:opacity-95 transition">
+                        Lihat Peringkat Kelas 🏆
                     </button>
                 </form>
 
@@ -339,9 +349,9 @@
         <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
             <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-600 text-white flex items-center justify-center text-lg shadow">👨‍👩‍👧</div>
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-400 to-orange-500 text-white flex items-center justify-center text-lg shadow">👨‍👩‍👧</div>
                     <div>
-                        <h2 class="text-sm font-extrabold text-slate-800">Portal Orang Tua • SD Negeri Ngebel</h2>
+                        <h2 class="text-sm font-extrabold text-slate-800">Portal Orang Tua</h2>
                         <p id="ortu-header-info" class="text-xs text-slate-500 font-medium"></p>
                     </div>
                 </div>
@@ -349,37 +359,67 @@
             </div>
         </header>
         <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6 fade-in">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                    <span class="text-xs font-bold text-slate-500">Rata-rata Nilai Anak</span>
-                    <p id="ortu-stat-avg" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+            <!-- Kartu 1: Peringkat Siswa Per Kelas -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <h3 class="font-extrabold text-slate-800 text-base sm:text-lg flex items-center gap-2">🏆 Peringkat Siswa Per Kelas</h3>
+                    <select id="ortu-rank-kelas-select" onchange="changeOrtuRankKelas(this.value)" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white text-slate-700 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                        <option value="1">Kelas 1 SD</option>
+                        <option value="2">Kelas 2 SD</option>
+                        <option value="3">Kelas 3 SD</option>
+                        <option value="4">Kelas 4 SD</option>
+                        <option value="5">Kelas 5 SD</option>
+                        <option value="6">Kelas 6 SD</option>
+                    </select>
                 </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                    <span class="text-xs font-bold text-slate-500">Total Kuis Selesai</span>
-                    <p id="ortu-stat-count" class="text-3xl font-extrabold text-indigo-600 mt-1">0</p>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                    <span class="text-xs font-bold text-slate-500">Cerita Dibaca</span>
-                    <p id="ortu-stat-read" class="text-3xl font-extrabold text-sky-600 mt-1">0</p>
-                </div>
+                <div id="ortu-rank-container" class="p-5 sm:p-6"></div>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                <div class="p-5 border-b border-slate-100">
-                    <h3 class="font-extrabold text-slate-800">Riwayat Nilai Kuis Anak</h3>
+            <!-- Kartu 2: Perkembangan Nilai Anak (Cari berdasarkan NIS) -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-100 p-5 sm:p-6 space-y-5">
+                <div>
+                    <h3 class="font-extrabold text-slate-800 text-base sm:text-lg flex items-center gap-2">📈 Perkembangan Nilai Anak</h3>
+                    <p class="text-xs text-slate-500 mt-1">Masukkan <b>NIS</b> anak Anda untuk melihat ringkasan dan riwayat nilai lengkapnya.</p>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-sm text-left">
-                        <thead class="bg-slate-50 text-xs font-bold text-slate-500 uppercase">
-                            <tr>
-                                <th class="px-5 py-3">Judul Cerita</th>
-                                <th class="px-5 py-3 text-center">Benar / Total</th>
-                                <th class="px-5 py-3 text-center">Nilai</th>
-                                <th class="px-5 py-3">Waktu</th>
-                            </tr>
-                        </thead>
-                        <tbody id="ortu-results-tbody" class="divide-y divide-slate-100"></tbody>
-                    </table>
+                <form onsubmit="handleOrtuCheckNis(event)" class="flex flex-col sm:flex-row gap-3">
+                    <input id="ortu-search-nis" type="text" required placeholder="Masukkan NIS Anak" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold text-sm shadow hover:opacity-95 transition shrink-0">
+                        Lihat Nilai 🔎
+                    </button>
+                </form>
+
+                <div id="ortu-child-result" class="hidden space-y-5 pt-2 border-t border-slate-100">
+                    <p id="ortu-child-identity" class="text-sm font-extrabold text-slate-800"></p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-emerald-50/70 rounded-2xl p-4 border border-emerald-100">
+                            <span class="text-xs font-bold text-emerald-700">Rata-rata Nilai Anak</span>
+                            <p id="ortu-stat-avg" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                        </div>
+                        <div class="bg-indigo-50/70 rounded-2xl p-4 border border-indigo-100">
+                            <span class="text-xs font-bold text-indigo-700">Total Kuis Selesai</span>
+                            <p id="ortu-stat-count" class="text-3xl font-extrabold text-indigo-600 mt-1">0</p>
+                        </div>
+                        <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-100">
+                            <span class="text-xs font-bold text-sky-700">Cerita Dibaca</span>
+                            <p id="ortu-stat-read" class="text-3xl font-extrabold text-sky-600 mt-1">0</p>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-slate-100 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-xs font-bold text-slate-500 uppercase">
+                                    <tr>
+                                        <th class="px-5 py-3">Judul Cerita</th>
+                                        <th class="px-5 py-3 text-center">Benar / Total</th>
+                                        <th class="px-5 py-3 text-center">Nilai</th>
+                                        <th class="px-5 py-3">Waktu</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ortu-results-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
         </main>
@@ -568,10 +608,23 @@
                     <h3 class="font-extrabold text-slate-800 mb-1">Tambah Cerita Baru &amp; Upload Soal (PDF / Excel / Word)</h3>
                     <p class="text-xs text-slate-500 mb-4">Mendukung cerita disertai gambar, soal bergambar, serta impor soal dari file <b>PDF</b>, <b>Excel (.xlsx/.xls/.csv)</b>, atau <b>Word (.docx)</b>.</p>
                     <form onsubmit="handleAddStory(event)" class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-bold text-slate-600 mb-1">Judul Cerita</label>
                                 <input id="new-story-title" type="text" required placeholder="Contoh: Petualangan di Gunung Ngebel" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Tema Cerita</label>
+                                <input id="new-story-tema" type="text" list="tema-options" placeholder="Contoh: Lingkungan" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <datalist id="tema-options">
+                                    <option value="Lingkungan">
+                                    <option value="Budi Pekerti">
+                                    <option value="Budaya Nusantara">
+                                    <option value="Sains &amp; Teknologi">
+                                    <option value="Petualangan">
+                                    <option value="Kesehatan">
+                                    <option value="Kebangsaan">
+                                </datalist>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
@@ -642,6 +695,7 @@
             {
                 id: "story-default-1",
                 title: "Menjaga Kebersihan Telaga Ngebel",
+                tema: "Lingkungan",
                 kelas: "4",
                 image: "",
                 content: "Pada hari Minggu pagi, Rina dan teman-temannya dari SD Negeri Ngebel ikut kegiatan kerja bakti di sekitar Telaga Ngebel. Udara pagi itu terasa sangat sejuk dan pemandangan air telaga terlihat jernih.\n\nBersama Pak Budi dan warga desa, mereka memunguti sampah plastik yang berserakan di tepi jalan lalu memasukkannya ke dalam kantong sampah. Rina merasa sangat senang karena lingkungan menjadi bersih, rapi, dan nyaman dikunjungi.",
@@ -655,6 +709,7 @@
             {
                 id: "story-default-2",
                 title: "Taman Sekolahku yang Indah",
+                tema: "Lingkungan",
                 kelas: "1",
                 image: "",
                 content: "Di depan kelas 1 SD Negeri Ngebel ada taman kecil yang sangat indah. Ada bunga mawar berwarna merah, melati yang putih, dan pohon mangga yang rindang. Setiap pagi sebelum bel masuk, Andi dan Sari rajin menyiram bunga agar tetap segar.",
@@ -755,12 +810,16 @@
 
         function handleOrtuLogin(e) {
             e.preventDefault();
-            const nisn = document.getElementById('ortu-nisn').value.trim();
-            currentUser = { role: 'ortu', nisn };
+            const kelas = document.getElementById('ortu-kelas').value;
+            currentUser = { role: 'ortu', kelas };
 
             document.getElementById('login-view')?.classList.add('hidden');
             document.getElementById('ortu-app')?.classList.remove('hidden');
-            renderOrtuDashboard(nisn);
+            document.getElementById('ortu-header-info').textContent = `Wali Murid: Kelas ${kelas} SD`;
+            document.getElementById('ortu-rank-kelas-select').value = kelas;
+            document.getElementById('ortu-search-nis').value = '';
+            document.getElementById('ortu-child-result').classList.add('hidden');
+            renderOrtuRankings(kelas);
         }
 
         function handleGuruLogin(e) {
@@ -849,7 +908,10 @@
             grid.innerHTML = currentKelasStories.map((s, idx) => `
                 <div onclick="openStory(${idx})" class="cursor-pointer bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:shadow-md hover:border-indigo-200 transition flex flex-col justify-between">
                     <div>
-                        <span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 mb-2">Kelas ${s.kelas} SD • ${(s.questions || []).length} Soal</span>
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                            <span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">Kelas ${s.kelas} SD • ${(s.questions || []).length} Soal</span>
+                            ${s.tema ? `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">🏷️ ${s.tema}</span>` : ''}
+                        </div>
                         ${s.image ? `<img src="${s.image}" alt="${s.title}" class="w-full h-32 object-cover rounded-xl mb-3 bg-slate-50">` : ''}
                         <h4 class="font-extrabold text-slate-800 text-base mb-1">${s.title}</h4>
                         <p class="text-xs text-slate-500 line-clamp-2">${s.content}</p>
@@ -873,7 +935,7 @@
             document.getElementById('siswa-result-view').classList.add('hidden');
             document.getElementById('siswa-read-view').classList.remove('hidden');
 
-            document.getElementById('read-story-badge').textContent = `Kelas ${story.kelas} SD • ${(story.questions || []).length} Soal`;
+            document.getElementById('read-story-badge').textContent = `Kelas ${story.kelas} SD${story.tema ? ' • Tema: ' + story.tema : ''} • ${(story.questions || []).length} Soal`;
             document.getElementById('read-story-title').textContent = story.title;
             document.getElementById('read-story-content').textContent = story.content;
 
@@ -1027,12 +1089,78 @@
         }
 
         // ==================== FITUR ORANG TUA ====================
+        function changeOrtuRankKelas(kelas) {
+            document.getElementById('ortu-header-info').textContent = `Wali Murid: Kelas ${kelas} SD`;
+            renderOrtuRankings(kelas);
+        }
+
+        function renderOrtuRankings(kelas) {
+            const scoped = results.filter(r => String(r.kelas) === String(kelas));
+            const grouped = {};
+            scoped.forEach(r => {
+                const key = r.nisn || r.nama;
+                if (!grouped[key]) {
+                    grouped[key] = { nisn: r.nisn, nama: r.nama, kelas: r.kelas, totalScore: 0, count: 0 };
+                }
+                grouped[key].totalScore += Number(r.score || 0);
+                grouped[key].count += 1;
+            });
+
+            const list = Object.values(grouped).map(g => ({
+                ...g,
+                avg: Math.round(g.totalScore / g.count)
+            })).sort((a, b) => b.avg - a.avg);
+
+            const container = document.getElementById('ortu-rank-container');
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Belum ada data peringkat untuk kelas ini.</p>`;
+                return;
+            }
+
+            const medals = ['🥇', '🥈', '🥉'];
+            container.innerHTML = `
+                <div class="overflow-x-auto rounded-2xl border border-slate-100">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 text-xs font-bold text-slate-500 uppercase">
+                            <tr>
+                                <th class="px-5 py-3 text-center w-20">Peringkat</th>
+                                <th class="px-5 py-3">Nama Siswa</th>
+                                <th class="px-5 py-3 text-center">Jml Kuis</th>
+                                <th class="px-5 py-3 text-center">Nilai Rata-rata</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${list.map((s, idx) => `
+                                <tr class="hover:bg-slate-50">
+                                    <td class="px-5 py-3 text-center font-extrabold text-base">${medals[idx] || (idx + 1)}</td>
+                                    <td class="px-5 py-3 font-bold text-slate-800">${s.nama}</td>
+                                    <td class="px-5 py-3 text-center text-slate-600 font-semibold">${s.count} Kuis</td>
+                                    <td class="px-5 py-3 text-center">
+                                        <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-sm">${s.avg}</span>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function handleOrtuCheckNis(e) {
+            e.preventDefault();
+            const nisn = document.getElementById('ortu-search-nis').value.trim();
+            if (!nisn) return;
+            renderOrtuDashboard(nisn);
+        }
+
         function renderOrtuDashboard(nisn) {
             const myRes = results.filter(r => String(r.nisn).trim() === String(nisn).trim());
             const myRead = readHistory.filter(r => String(r.nisn).trim() === String(nisn).trim());
             const std = students.find(s => String(s.nisn).trim() === String(nisn).trim());
             const displayName = std ? `${std.nama} (Kelas ${std.kelas} SD)` : `NIS: ${nisn}`;
-            document.getElementById('ortu-header-info').textContent = `Ananda: ${displayName}`;
+
+            document.getElementById('ortu-child-result').classList.remove('hidden');
+            document.getElementById('ortu-child-identity').textContent = `Ananda: ${displayName}`;
 
             const avg = myRes.length ? Math.round(myRes.reduce((a, b) => a + b.score, 0) / myRes.length) : 0;
             document.getElementById('ortu-stat-avg').textContent = avg;
@@ -1149,7 +1277,7 @@
                 showToast('Cerita tidak ditemukan atau sudah dihapus.', 'warning');
                 return;
             }
-            document.getElementById('modal-bacaan-kelas').textContent = `Kelas ${s.kelas} SD`;
+            document.getElementById('modal-bacaan-kelas').textContent = `Kelas ${s.kelas} SD${s.tema ? ' • Tema: ' + s.tema : ''}`;
             document.getElementById('modal-bacaan-title').textContent = s.title;
             document.getElementById('modal-bacaan-content').textContent = s.content;
             const img = document.getElementById('modal-bacaan-image');
@@ -1424,6 +1552,7 @@
         async function handleAddStory(e) {
             e.preventDefault();
             const title = document.getElementById('new-story-title').value.trim();
+            const tema = document.getElementById('new-story-tema').value.trim();
             const kelas = document.getElementById('new-story-kelas').value;
             const content = document.getElementById('new-story-content').value.trim();
             const fileInput = document.getElementById('new-story-file');
@@ -1480,6 +1609,7 @@
             stories.unshift({
                 id: 'story-' + Date.now(),
                 title,
+                tema,
                 kelas,
                 content,
                 image: storyImage,
@@ -1511,7 +1641,7 @@
                         ${s.image ? `<img src="${s.image}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 bg-white">` : `<div class="w-14 h-14 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl">📖</div>`}
                         <div>
                             <h4 class="font-bold text-slate-800 text-sm">${s.title}</h4>
-                            <p class="text-xs text-slate-500">Kelas ${s.kelas} SD • ${(s.questions || []).length} Soal</p>
+                            <p class="text-xs text-slate-500">Kelas ${s.kelas} SD${s.tema ? ' • 🏷️ ' + s.tema : ''} • ${(s.questions || []).length} Soal</p>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
