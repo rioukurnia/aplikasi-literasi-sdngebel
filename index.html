@@ -642,22 +642,42 @@
                 return;
             }
 
-            container.innerHTML = filtered.map(s => `
-                <div onclick="openStory('${String(s.id)}')" class="cursor-pointer bg-white rounded-3xl p-5 border border-slate-100 shadow-sm hover:shadow-md hover:border-indigo-200 transition flex flex-col justify-between">
+            container.innerHTML = filtered.map(s => {
+                // Cek apakah siswa dengan NIS ini sudah pernah mengerjakan cerita ini
+                const prevAttempts = historyList.filter(h =>
+                    String(h.nis) === String(currentUser?.nis) &&
+                    String(h.storyId) === String(s.id)
+                );
+                const latestAttempt = prevAttempts.length > 0
+                    ? prevAttempts.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0]
+                    : null;
+                const isDone = !!latestAttempt;
+
+                return `
+                <div onclick="openStory('${String(s.id)}')" class="cursor-pointer rounded-3xl p-5 border shadow-sm hover:shadow-md transition flex flex-col justify-between ${
+                    isDone
+                        ? 'bg-emerald-50/70 border-emerald-200 hover:border-emerald-300'
+                        : 'bg-white border-slate-100 hover:border-indigo-200'
+                }">
                     <div>
-                        <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
                             <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 text-[10px] font-bold">${s.kelas}</span>
-                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">${s.level || 'Pemula'}</span>
+                            ${
+                                isDone
+                                    ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">✅ Selesai • Nilai ${latestAttempt.score}</span>`
+                                    : `<span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold">${s.level || 'Pemula'}</span>`
+                            }
                         </div>
                         <h4 class="font-extrabold text-slate-900 text-base mb-1">${s.title}</h4>
                         <p class="text-xs text-slate-500 line-clamp-3">${s.content}</p>
                     </div>
-                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-indigo-600">
+                    <div class="mt-4 pt-3 border-t ${isDone ? 'border-emerald-200/70' : 'border-slate-100'} flex items-center justify-between text-xs font-bold ${isDone ? 'text-emerald-700' : 'text-indigo-600'}">
                         <span>${(s.questions || []).length} Soal Kuis</span>
-                        <span>Baca &amp; Kuis →</span>
+                        <span>${isDone ? 'Kerjakan Ulang →' : 'Baca &amp; Kuis →'}</span>
                     </div>
                 </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         // =============================
@@ -669,6 +689,16 @@
                 showToast('Cerita tidak ditemukan.', 'error');
                 return;
             }
+
+            // Notifikasi ramah jika siswa sudah pernah mengerjakan cerita ini
+            const prev = historyList.find(h =>
+                String(h.nis) === String(currentUser?.nis) &&
+                String(h.storyId) === String(story.id)
+            );
+            if (prev) {
+                showToast(`Kamu sudah pernah mengerjakan "${story.title}" (Nilai: ${prev.score}). Membuka kembali untuk latihan...`, 'info');
+            }
+
             currentStory = { ...story, questions: Array.isArray(story.questions) ? story.questions : [] };
 
             // Catat riwayat baca secara aman
