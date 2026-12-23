@@ -619,9 +619,9 @@
             <section id="gpanel-cerita" class="hidden space-y-6 fade-in">
                 <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
                     <h3 class="font-extrabold text-slate-800 mb-1">Tambah Cerita Baru &amp; Upload Soal (PDF / Excel / Word)</h3>
-                    <p class="text-xs text-slate-500 mb-4">Mendukung tema cerita, cerita disertai gambar, soal bergambar, serta impor soal dari file <b>PDF</b>, <b>Excel (.xlsx/.xls/.csv)</b>, atau <b>Word (.docx)</b>.</p>
+                    <p class="text-xs text-slate-500 mb-4">Mendukung tema cerita, level bacaan, cerita disertai gambar, soal bergambar, serta impor soal dari file <b>PDF</b>, <b>Excel (.xlsx/.xls/.csv)</b>, atau <b>Word (.docx)</b>.</p>
                     <form onsubmit="handleAddStory(event)" class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-5 gap-4">
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-bold text-slate-600 mb-1">Judul Cerita</label>
                                 <input id="new-story-title" type="text" required placeholder="Contoh: Petualangan di Gunung Ngebel" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
@@ -630,6 +630,14 @@
                                 <label class="block text-xs font-bold text-slate-600 mb-1">Tema Cerita</label>
                                 <input id="new-story-tema" type="text" list="tema-options" placeholder="Contoh: Lingkungan" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                                 <datalist id="tema-options"></datalist>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Level Bacaan</label>
+                                <select id="new-story-level" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                    <option value="Pemula">Pemula</option>
+                                    <option value="Menengah">Menengah</option>
+                                    <option value="Mahir">Mahir</option>
+                                </select>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
@@ -855,6 +863,7 @@
                 id: "story-default-1",
                 title: "Menjaga Kebersihan Telaga Ngebel",
                 tema: "Lingkungan",
+                level: "Menengah",
                 kelas: "4",
                 image: "",
                 content: "Pada hari Minggu pagi, Rina dan teman-temannya dari SD Negeri Ngebel ikut kegiatan kerja bakti di sekitar Telaga Ngebel. Udara pagi itu terasa sangat sejuk dan pemandangan air telaga terlihat jernih.\n\nBersama Pak Budi dan warga desa, mereka memunguti sampah plastik yang berserakan di tepi jalan lalu memasukkannya ke dalam kantong sampah. Rina merasa sangat senang karena lingkungan menjadi bersih, rapi, dan nyaman dikunjungi.",
@@ -869,6 +878,7 @@
                 id: "story-default-2",
                 title: "Taman Sekolahku yang Indah",
                 tema: "Lingkungan",
+                level: "Pemula",
                 kelas: "1",
                 image: "",
                 content: "Di depan kelas 1 SD Negeri Ngebel ada taman kecil yang sangat indah. Ada bunga mawar berwarna merah, melati yang putih, dan pohon mangga yang rindang. Setiap pagi sebelum bel masuk, Andi dan Sari rajin menyiram bunga agar tetap segar.",
@@ -876,39 +886,341 @@
                     { tag: "APA", q: "Apa warna bunga mawar di taman sekolah?", options: ["Biru", "Merah", "Hitam", "Ungu"], answer: 1, image: "" },
                     { tag: "SIAPA", q: "Siapa yang rajin menyiram bunga setiap pagi?", options: ["Andi dan Sari", "Budi dan Edo", "Rina dan Ani", "Tono dan Tini"], answer: 0, image: "" }
                 ]
+            },
+            {
+                id: "story-bank-pemula-5",
+                title: "Kucing Kecil Mila",
+                tema: "Lingkungan",
+                level: "Pemula",
+                kelas: "1",
+                image: "",
+                content: "Mila mempunyai seekor kucing kecil bernama Pusi. Bulu Pusi berwarna putih dan sangat halus. Setiap pagi, Mila memberi Pusi makan ikan dan susu hangat. Pusi suka bermain bola benang di teras rumah Mila. Mila sangat menyayangi Pusi karena kucing itu lucu dan penurut.",
+                questions: [
+                    { tag: "SIAPA", q: "Siapa nama kucing milik Mila?", options: ["Moci", "Pusi", "Mimi", "Koko"], answer: 1, image: "" },
+                    { tag: "APA", q: "Apa warna bulu kucing Mila?", options: ["Hitam", "Cokelat", "Putih", "Oranye"], answer: 2, image: "" }
+                ]
+            },
+            {
+                id: "story-bank-menengah-10",
+                title: "Hari Jumat Bersih di Sekolah",
+                tema: "Budi Pekerti",
+                level: "Menengah",
+                kelas: "3",
+                image: "",
+                content: "Setiap hari Jumat pagi, SD Negeri Ngebel mengadakan kegiatan Jumat Bersih. Semua siswa dan guru keluar kelas sambil membawa alat kebersihan dari rumah. Budi dan teman-temannya mendapat tugas menyapu halaman depan sekolah. Sementara itu, Sari dan Rina sibuk mencabuti rumput liar di taman bunga. Pak Guru membuang daun-daun kering yang sudah terkumpul ke dalam tempat sampah kompos.\n\nTidak lupa, beberapa siswa kelas atas mengelap kaca jendela kelas hingga bening. Meskipun keringat menetes, semua siswa bekerja dengan riang dan saling membantu. Dalam waktu satu jam, lingkungan sekolah terlihat jauh lebih rapi, bersih, dan asri. Kepala sekolah mengucapkan terima kasih atas kerja sama seluruh warga sekolah. Setelah selesai, para siswa mencuci tangan dengan sabun lalu masuk ke kelas untuk belajar.",
+                questions: [
+                    { tag: "KAPAN", q: "Kapan kegiatan Jumat Bersih dilaksanakan di SD Negeri Ngebel?", options: ["Senin pagi", "Jumat pagi", "Sabtu siang", "Minggu pagi"], answer: 1, image: "" },
+                    { tag: "SIAPA", q: "Siapa yang bertugas mencabuti rumput liar di taman bunga?", options: ["Budi dan teman-temannya", "Pak Guru", "Sari dan Rina", "Kepala sekolah"], answer: 2, image: "" },
+                    { tag: "DI MANA", q: "Ke mana Pak Guru membuang daun-daun kering yang sudah terkumpul?", options: ["Ke selokan", "Ke tempat sampah kompos", "Ke belakang pagar", "Ke lapangan"], answer: 1, image: "" },
+                    { tag: "MENGAPA", q: "Mengapa para siswa mencuci tangan dengan sabun setelah kegiatan selesai?", options: ["Karena jam pulang sudah tiba", "Agar tangan kembali bersih sebelum masuk kelas untuk belajar", "Karena disuruh membeli jajanan di kantin", "Agar alat kebersihan tidak kotor"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-bank-mahir-15",
+                title: "Menanam Pohon di Lereng Desa",
+                tema: "Lingkungan",
+                level: "Mahir",
+                kelas: "5",
+                image: "",
+                content: "Akhir pekan lalu, warga Desa Ngebel bekerja sama mengadakan kegiatan penghijauan di lereng bukit dekat desa. Kegiatan ini bertujuan untuk mencegah terjadinya tanah longsor saat musim hujan tiba. Selain itu, pepohonan yang rimbun diharapkan dapat menyimpan cadangan air bersih bagi masyarakat sekitar. Ratusan bibit pohon alpukat, durian, dan mahoni sudah disiapkan oleh panitia desa sejak seminggu sebelumnya. Sejak pukul tujuh pagi, anak-anak SD Negeri Ngebel juga ikut hadir mendampingi orang tua mereka.\n\nSebelum mulai menanam, seorang penyuluh lingkungan memberikan penjelasan singkat tentang cara menanam bibit yang benar. Lubang tanam harus digali cukup dalam agar akar pohon dapat tumbuh dengan kuat. Setelah bibit dimasukkan, tanah di sekitarnya harus dipadatkan sedikit agar tanaman tidak mudah roboh. Dani dan ayahnya berhasil menanam lima bibit pohon alpukat di sisi timur lereng. Mereka juga memasang patok kayu kecil di samping bibit sebagai penopang agar tidak miring tertiup angin.\n\nIbu-ibu desa menyiapkan air minum hangat dan makanan ringan tradisional untuk para peserta kerja bakti. Suasana terasa sangat hangat karena semua warga saling bergotong royong tanpa mengenal lelah. Menjelang siang hari, seluruh bibit pohon telah tertanam dengan rapi di sepanjang lereng bukit. Kepala desa berpesan agar warga rutin menyiram dan merawat bibit tersebut hingga tumbuh besar. Dani pulang dengan hati gembira karena telah ikut menjaga kelestarian alam di desanya sendiri.",
+                questions: [
+                    { tag: "MENGAPA", q: "Mengapa warga Desa Ngebel mengadakan kegiatan penghijauan di lereng bukit?", options: ["Untuk membuka lahan parkir wisata baru", "Untuk mencegah tanah longsor dan menyimpan cadangan air bersih", "Untuk menebang pohon-pohon tua yang menghalangi jalan", "Untuk lomba kebersihan antar desa"], answer: 1, image: "" },
+                    { tag: "APA", q: "Jenis bibit pohon apa saja yang ditanam oleh warga desa?", options: ["Kelapa, pisang, dan jagung", "Alpukat, durian, dan mahoni", "Mangga, jeruk, dan pepaya", "Jati, pinus, dan bambu"], answer: 1, image: "" },
+                    { tag: "BAGAIMANA", q: "Bagaimana cara agar bibit pohon yang baru ditanam tidak mudah roboh atau miring tertiup angin?", options: ["Disiram dengan air panas setiap pagi", "Ditutup seluruhnya dengan plastik hitam", "Tanah di sekitar bibit dipadatkan sedikit dan diberi patok kayu penopang", "Diletakkan di dalam pot di depan rumah"], answer: 2, image: "" },
+                    { tag: "SIAPA", q: "Siapa yang memberikan penjelasan singkat tentang cara menanam bibit yang benar?", options: ["Kepala sekolah", "Dani dan ayahnya", "Seorang penyuluh lingkungan", "Ibu-ibu desa"], answer: 2, image: "" },
+                    { tag: "DI MANA", q: "Di sisi mana Dani dan ayahnya menanam lima bibit pohon alpukat?", options: ["Di sisi barat sungai", "Di sisi timur lereng", "Di tengah lapangan", "Di depan balai desa"], answer: 1, image: "" },
+                    { tag: "PESAN", q: "Apa pesan kepala desa setelah seluruh bibit pohon selesai ditanam?", options: ["Agar warga segera menebang pohon yang tua", "Agar warga rutin menyiram dan merawat bibit hingga tumbuh besar", "Agar anak-anak tidak lagi bermain di lereng", "Agar bibit dipindahkan ke pot kecil"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k6-pemula",
+                title: "Pasar Tradisional di Pagi Hari",
+                tema: "Budaya Nusantara",
+                level: "Pemula",
+                kelas: "6",
+                image: "",
+                content: "Setiap hari Minggu pagi, Dina menemani ibunya berbelanja ke pasar tradisional di dekat rumah. Suasana pasar sudah sangat ramai meskipun matahari baru saja terbit dari arah timur. Berbagai jenis barang dijual di sana, mulai dari sayuran segar, buah-buahan, hingga kebutuhan dapur. Ibu Dina membeli bayam, wortel, tempe, dan ikan segar untuk lauk makan siang keluarga. Pedagang di pasar tradisional sangat ramah dan sering menyapa pembeli dengan senyuman.\n\nDina belajar bagaimana cara ibu menawar harga barang dengan sopan dan tidak memaksa. Selain berbelanja bahan masakan, ibu juga membelikan Dina kue tradisional bernama klepon. Ibu Dina selalu membawa tas kain sendiri dari rumah untuk mengurangi penggunaan kantong plastik. Setelah semua barang yang dibutuhkan terbeli, mereka segera pulang sebelum udara menjadi panas. Dina senang ikut ke pasar karena bisa melihat langsung kegiatan ekonomi masyarakat di sekitarnya.",
+                questions: [
+                    { tag: "SIAPA", q: "Siapa yang menemani ibu berbelanja ke pasar tradisional setiap Minggu pagi?", options: ["Rina", "Dina", "Sari", "Ani"], answer: 1, image: "" },
+                    { tag: "MENGAPA", q: "Mengapa ibu Dina selalu membawa tas kain sendiri dari rumah?", options: ["Karena kantong plastik di pasar terlalu mahal", "Agar terlihat lebih keren di pasar", "Untuk mengurangi penggunaan kantong plastik", "Karena tas kain bisa memuat lebih banyak kue klepon"], answer: 2, image: "" }
+                ]
+            },
+            {
+                id: "story-k6-menengah",
+                title: "Energi Terbarukan untuk Masa Depan Desa",
+                tema: "Sains & Teknologi",
+                level: "Menengah",
+                kelas: "6",
+                image: "",
+                content: "Perkembangan teknologi saat ini mendorong banyak desa di Indonesia mulai memanfaatkan energi terbarukan. Energi terbarukan adalah energi yang berasal dari sumber daya alam yang tidak akan habis jika digunakan terus-menerus. Salah satu contoh energi terbarukan yang paling mudah ditemui adalah tenaga surya dari cahaya matahari. Di beberapa wilayah pegunungan yang memiliki aliran sungai deras, warga juga memanfaatkan tenaga air melalui pembangkit listrik mikrohidro. Di Desa Ngebel yang berada di daerah dataran tinggi, potensi air dan sinar matahari sangatlah melimpah.\n\nSekolah dasar setempat mulai memperkenalkan pengetahuan ini kepada siswa kelas 6 melalui proyek sains sederhana. Para siswa dibagi menjadi beberapa kelompok untuk membuat miniatur kincir air dari bahan botol plastik bekas. Raka dan kelompoknya mencoba menguji kincir air buatan mereka di saluran air kecil di belakang sekolah. Awalnya, baling-baling kincir tidak mau berputar karena jarak antar sudunya terlalu renggang. Mereka tidak menyerah dan segera memperbaiki posisi sudu kincir agar lebih rapat dan kokoh.\n\nPada percobaan kedua, kincir air tersebut berhasil berputar dengan cepat ketika terkena aliran air. Guru menjelaskan bahwa prinsip kerja kincir sederhana itu sama dengan turbin pembangkit listrik di dunia nyata. Penggunaan energi ramah lingkungan sangat penting untuk mengurangi polusi udara dan ketergantungan pada bahan bakar fosil. Melalui proyek ini, siswa tidak hanya belajar teori di buku, tetapi juga melatih kemampuan memecahkan masalah. Raka bercita-cita suatu saat nanti bisa menjadi insinyur energi ramah lingkungan untuk membangun desanya.",
+                questions: [
+                    { tag: "APA", q: "Apa yang dimaksud dengan energi terbarukan menurut bacaan di atas?", options: ["Energi yang hanya bisa dipakai satu kali saja", "Energi yang berasal dari sumber daya alam yang tidak akan habis", "Energi yang berasal dari pembakaran batu bara dan minyak bumi", "Energi yang hanya bisa digunakan oleh siswa sekolah dasar"], answer: 1, image: "" },
+                    { tag: "MENGAPA", q: "Mengapa pada percobaan pertama baling-baling kincir air buatan kelompok Raka tidak mau berputar?", options: ["Karena air di belakang sekolah sudah kering", "Karena botol plastiknya terlalu berat", "Karena jarak antar sudunya terlalu renggang", "Karena angin tidak bertiup kencang"], answer: 2, image: "" },
+                    { tag: "BAGAIMANA", q: "Bagaimana kelompok Raka menyelesaikan masalah pada kincir air mereka?", options: ["Membeli kincir air baru di toko mainan", "Memperbaiki posisi sudu kincir agar lebih rapat dan kokoh", "Meminta guru membuatkannya dari awal", "Mengganti proyek sains menjadi menggambar"], answer: 1, image: "" },
+                    { tag: "TUJUAN", q: "Apa manfaat penting dari penggunaan energi ramah lingkungan bagi bumi?", options: ["Menambah jumlah sampah plastik di sungai", "Membuat harga listrik menjadi sangat mahal", "Mengurangi polusi udara dan ketergantungan pada bahan bakar fosil", "Menghabiskan cadangan air di pegunungan"], answer: 2, image: "" }
+                ]
+            },
+            {
+                id: "story-k6-mahir",
+                title: "Bijak Menggunakan Internet di Era Digital",
+                tema: "Sains & Teknologi",
+                level: "Mahir",
+                kelas: "6",
+                image: "",
+                content: "Kemajuan teknologi informasi telah mengubah cara manusia belajar, berkomunikasi, dan mencari hiburan dalam kehidupan sehari-hari. Saat ini, internet tidak hanya digunakan oleh orang dewasa untuk bekerja, tetapi juga sangat akrab dengan pelajar sekolah dasar. Melalui jaringan internet, siswa dapat mengakses ribuan buku digital, video pembelajaran interaktif, serta informasi dari berbagai belahan dunia hanya dalam hitungan detik. Namun, kemudahan akses tersebut ibarat dua sisi mata uang yang memiliki manfaat besar sekaligus risiko yang perlu diwaspadai. Salah satu tantangan terbesar di era digital adalah maraknya berita bohong atau hoaks yang mudah tersebar melalui media sosial.\n\nInformasi yang tidak benar tersebut sering kali memicu kesalahpahaman, kepanikan, bahkan perpecahan di tengah masyarakat. Selain itu, penggunaan gawai secara berlebihan tanpa pengawasan dapat mengganggu kesehatan mata, postur tubuh, serta mengurangi waktu istirahat anak. Fenomena lain yang juga mengkhawatirkan adalah perundungan siber, yaitu tindakan mengejek atau menyakiti perasaan orang lain melalui komentar di dunia maya. Oleh karena itu, literasi digital menjadi keterampilan penting yang wajib dimiliki oleh setiap pelajar masa kini. Literasi digital tidak hanya berarti mahir mengoperasikan komputer atau ponsel pintar, tetapi juga mampu berpikir kritis sebelum mempercayai sebuah informasi.\n\nSebelum membagikan sebuah berita atau pesan berantai, siswa harus memeriksa terlebih dahulu kebenaran sumber dan fakta yang ada di dalamnya. Jika sebuah informasi berasal dari situs yang tidak jelas atau memiliki judul yang terlalu berlebihan, sebaiknya kita bersikap waspada dan tidak langsung menyebarkannya. Siswa juga perlu menjaga kerahasiaan data pribadi, seperti alamat rumah, nomor telepon, dan kata sandi akun, agar tidak disalahgunakan oleh pihak yang tidak bertanggung jawab. Dalam berinteraksi di dunia maya, etika kesopanan harus tetap dijunjung tinggi sebagaimana ketika kita berbicara langsung dengan orang lain. Orang tua dan guru memiliki peran penting sebagai pendamping yang membimbing anak-anak dalam memilih konten yang positif dan sesuai dengan usia mereka.\n\nMembuat jadwal penggunaan gawai setiap hari merupakan salah satu cara efektif agar waktu belajar, bermain di luar rumah, dan beristirahat tetap seimbang. Di SD Negeri Ngebel, para guru secara rutin mengingatkan siswa untuk memanfaatkan perpustakaan digital sekolah guna menambah wawasan literasi. Dengan memanfaatkan internet secara sehat dan bertanggung jawab, pelajar dapat mengembangkan bakat, kreativitas, dan prestasi akademik mereka. Pada akhirnya, teknologi seharusnya menjadi alat yang membantu manusia menjadi lebih cerdas dan bijaksana, bukan justru mengendalikan kehidupan kita. Generasi muda yang cakap digital dan berakhlak mulia akan menjadi harapan besar bagi kemajuan bangsa Indonesia di masa depan.",
+                questions: [
+                    { tag: "MAKNA KATA", q: "Apa maksud ungkapan \"ibarat dua sisi mata uang\" pada bacaan tersebut?", options: ["Internet harus dibayar menggunakan dua keping uang logam", "Internet memiliki sisi positif (manfaat) sekaligus sisi negatif (risiko)", "Internet hanya bisa diakses oleh orang yang memiliki banyak uang", "Internet memiliki dua tombol utama untuk menyalakan dan mematikan"], answer: 1, image: "" },
+                    { tag: "ANALISIS", q: "Berdasarkan bacaan, apa saja dampak negatif penggunaan gawai yang berlebihan tanpa pengawasan?", options: ["Menambah wawasan literasi dan prestasi akademik", "Mengganggu kesehatan mata, postur tubuh, dan mengurangi waktu istirahat", "Membantu siswa beristirahat lebih cepat di malam hari", "Membuat jaringan internet menjadi lebih cepat"], answer: 1, image: "" },
+                    { tag: "EVALUASI", q: "Tindakan manakah yang mencerminkan literasi digital yang baik ketika menerima berita mengejutkan di media sosial?", options: ["Langsung membagikan berita tersebut ke semua grup agar cepat viral", "Menulis komentar kasar kepada pembuat berita", "Memeriksa terlebih dahulu kebenaran sumber dan fakta sebelum membagikannya", "Menghapus aplikasi media sosial selamanya"], answer: 2, image: "" },
+                    { tag: "APA", q: "Mengapa siswa harus menjaga kerahasiaan data pribadi seperti alamat rumah dan kata sandi akun di internet?", options: ["Agar tidak disalahgunakan oleh pihak yang tidak bertanggung jawab", "Agar teman-teman di sekolah merasa penasaran", "Agar kuota internet tidak cepat habis", "Agar ponsel tidak mudah rusak"], answer: 0, image: "" },
+                    { tag: "SIAPA", q: "Siapa yang berperan penting mendampingi anak-anak dalam memilih konten positif di dunia maya?", options: ["Hanya teman sebaya", "Orang tua dan guru", "Penjual ponsel saja", "Orang asing di media sosial"], answer: 1, image: "" },
+                    { tag: "KESIMPULAN", q: "Apa pesan utama yang ingin disampaikan penulis melalui teks bacaan tersebut?", options: ["Pelajar sekolah dasar dilarang sama sekali menggunakan internet", "Berita di media sosial selalu lebih benar daripada buku pelajaran", "Pelajar harus bijak, kritis, beretika, dan bertanggung jawab dalam menggunakan internet", "Teknologi digital akan menggantikan peran guru dan orang tua"], answer: 2, image: "" }
+                ]
+            },
+            {
+                id: "story-k1-menengah",
+                title: "Sepatu Baru Adi",
+                tema: "Budi Pekerti",
+                level: "Menengah",
+                kelas: "1",
+                image: "",
+                content: "Hari ini Adi merasa sangat senang sekali. Ibu membelikan Adi sepatu sekolah baru berwarna hitam. Sebelum dipakai, Adi mencobanya di depan cermin ruang tamu. Sepatu itu terasa pas dan sangat nyaman di kaki Adi. Adi tidak lupa mengucapkan terima kasih kepada Ibu. Besok pagi, Adi akan memakai sepatu barunya ke SD Negeri Ngebel.",
+                questions: [
+                    { tag: "APA", q: "Apa warna sepatu baru yang dibelikan Ibu untuk Adi?", options: ["Putih", "Merah", "Hitam", "Biru"], answer: 2, image: "" },
+                    { tag: "DI MANA", q: "Di mana Adi mencoba sepatu barunya?", options: ["Di kamar tidur", "Di depan cermin ruang tamu", "Di teras rumah", "Di sekolah"], answer: 1, image: "" },
+                    { tag: "SIAPA", q: "Siapa yang membelikan sepatu baru untuk Adi?", options: ["Ayah", "Kakak", "Ibu", "Nenek"], answer: 2, image: "" },
+                    { tag: "KAPAN", q: "Kapan Adi akan memakai sepatu barunya ke sekolah?", options: ["Hari Minggu", "Besok pagi", "Tadi malam", "Bulan depan"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k2-pemula",
+                title: "Belajar Membagi Kue",
+                tema: "Budi Pekerti",
+                level: "Pemula",
+                kelas: "2",
+                image: "",
+                content: "Siti membawa dua potong kue bolu dari rumah. Di sekolah, ia melihat Ani lupa membawa bekal. Siti pun memberikan satu potong kue kepada Ani. Ani tersenyum lebar dan mengucapkan terima kasih. Mereka berdua makan kue bersama di bawah pohon mangga. Berbagi dengan teman membuat hati terasa sangat gembira.",
+                questions: [
+                    { tag: "APA", q: "Apa yang dibawa Siti dari rumah?", options: ["Roti tawar", "Dua potong kue bolu", "Buah apel", "Susu kotak"], answer: 1, image: "" },
+                    { tag: "SIAPA", q: "Siapa teman Siti yang lupa membawa bekal?", options: ["Rina", "Ani", "Dina", "Sari"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k2-menengah",
+                title: "Berlibur ke Rumah Nenek",
+                tema: "Petualangan",
+                level: "Menengah",
+                kelas: "2",
+                image: "",
+                content: "Saat liburan sekolah tiba, Edo pergi ke rumah nenek di desa. Udara di desa terasa sangat sejuk dan segar. Di belakang rumah nenek terdapat kebun sayuran yang luas. Pagi hari, Edo membantu nenek memetik tomat dan mentimun segar. Siang harinya, kakek mengajak Edo memberi makan ikan di kolam. Air kolam itu sangat jernih sehingga ikan-ikan terlihat berenang. Sore hari, Edo dan keluarganya duduk santai minum teh hangat. Edo sangat senang berlibur di rumah nenek.",
+                questions: [
+                    { tag: "KAPAN", q: "Kapan Edo pergi berlibur ke rumah nenek?", options: ["Hari Senin", "Saat liburan sekolah", "Malam hari", "Saat ulang tahun"], answer: 1, image: "" },
+                    { tag: "APA", q: "Sayuran apa yang dipetik Edo bersama nenek di pagi hari?", options: ["Bayam dan wortel", "Tomat dan mentimun", "Cabai dan terong", "Sawi dan kol"], answer: 1, image: "" },
+                    { tag: "SIAPA", q: "Siapa yang mengajak Edo memberi makan ikan di kolam?", options: ["Ayah", "Ibu", "Kakek", "Paman"], answer: 2, image: "" },
+                    { tag: "DI MANA", q: "Di mana letak kebun sayuran milik nenek?", options: ["Di depan rumah", "Di belakang rumah", "Di tepi jalan", "Di samping sekolah"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k3-pemula",
+                title: "Merawat Tanaman Cabai",
+                tema: "Lingkungan",
+                level: "Pemula",
+                kelas: "3",
+                image: "",
+                content: "Rama menanam bibit cabai di dalam pot bekas di halaman rumah. Setiap pagi dan sore, Rama rajin menyiram tanamannya dengan air secukupnya. Ia juga meletakkan pot tersebut di tempat yang terkena sinar matahari. Setelah dua minggu, mulai tumbuh tunas dan daun hijau yang segar. Beberapa bulan kemudian, pohon cabai Rama mulai berbunga dan berbuah merah. Ibu merasa bangga karena Rama sudah bisa menanam sayuran sendiri. Buah cabai itu lalu dipetik untuk campuran masakan ibu di dapur.",
+                questions: [
+                    { tag: "DI MANA", q: "Di mana Rama menanam bibit cabai miliknya?", options: ["Di kebun sekolah", "Di dalam pot bekas di halaman rumah", "Di sawah", "Di ruang tamu"], answer: 1, image: "" },
+                    { tag: "KAPAN", q: "Kapan Rama rajin menyiram tanaman cabainya?", options: ["Siang dan malam", "Pagi dan sore", "Hanya hari Minggu", "Satu minggu sekali"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k4-mahir",
+                title: "Festival Layang-Layang di Lapangan Desa",
+                tema: "Budaya Nusantara",
+                level: "Mahir",
+                kelas: "4",
+                image: "",
+                content: "Pada bulan Agustus, Desa Ngebel mengadakan festival layang-layang tahunan untuk memeriahkan hari kemerdekaan. Sejak pukul dua siang, lapangan desa sudah dipenuhi oleh warga dari berbagai usia. Banyak peserta yang datang membawa layang-layang buatan sendiri dengan bentuk yang sangat unik. Ada layang-layang berbentuk burung garuda, ikan koi, hingga kapal layar berwarna-warni. Bima dan kakaknya ikut serta membawa layang-layang berbentuk naga yang mereka buat selama tiga hari. Rangka layang-layang itu terbuat dari bilah bambu tipis yang diraut dengan rapi.\n\nKetika angin sore mulai bertiup kencang, satu per satu layang-layang mulai diterbangkan ke langit biru. Langit di atas Desa Ngebel berubah menjadi sangat indah penuh warna. Para juri menilai peserta berdasarkan keindahan bentuk, kerapian hiasan, serta kestabilan layang-layang saat terbang. Meskipun benang layang-layang Bima sempat tersangkut angin silang, ia tetap tenang mengendalikannya. Berkat kerja sama yang baik antara Bima dan kakaknya, layang-layang naga mereka berhasil terbang paling tinggi. Di akhir acara, Bima dan kakaknya sangat bersyukur karena berhasil meraih juara kedua.",
+                questions: [
+                    { tag: "APA", q: "Apa tujuan diadakannya festival layang-layang di Desa Ngebel pada bulan Agustus?", options: ["Untuk lomba memasak tradisional", "Untuk memeriahkan hari kemerdekaan", "Untuk menyambut panen raya padi", "Untuk acara perpisahan sekolah"], answer: 1, image: "" },
+                    { tag: "BAGAIMANA", q: "Bagaimana bentuk layang-layang yang dibuat oleh Bima dan kakaknya?", options: ["Burung garuda", "Ikan koi", "Naga", "Kapal layar"], answer: 2, image: "" },
+                    { tag: "APA", q: "Aspek apa saja yang dinilai oleh para juri dalam festival tersebut?", options: ["Harga benang dan ukuran lapangan", "Keindahan bentuk, kerapian hiasan, dan kestabilan saat terbang", "Kecepatan lari peserta", "Jumlah penonton yang hadir"], answer: 1, image: "" },
+                    { tag: "SIAPA", q: "Juara berapakah yang berhasil diraih oleh Bima dan kakaknya?", options: ["Juara pertama", "Juara kedua", "Juara ketiga", "Juara harapan"], answer: 1, image: "" },
+                    { tag: "KAPAN", q: "Sejak pukul berapa lapangan desa sudah dipenuhi oleh warga?", options: ["Pukul tujuh pagi", "Pukul dua siang", "Pukul lima sore", "Pukul sembilan malam"], answer: 1, image: "" },
+                    { tag: "BAHAN", q: "Terbuat dari apa rangka layang-layang naga buatan Bima dan kakaknya?", options: ["Pipa plastik", "Bilah bambu tipis yang diraut rapi", "Kawat besi tebal", "Karton bekas"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k5-menengah",
+                title: "Perpustakaan Pojok Kelas 5",
+                tema: "Pendidikan",
+                level: "Menengah",
+                kelas: "5",
+                image: "",
+                content: "Awal semester ini, siswa kelas 5 SD Negeri Ngebel sepakat membuat perpustakaan pojok di sudut kelas. Ide tersebut muncul karena banyak siswa yang membawa buku cerita namun hanya disimpan di dalam tas. Bersama wali kelas, mereka membersihkan sudut ruangan dan menata sebuah rak kayu kecil. Setiap siswa menyumbangkan minimal satu buku bacaan, seperti dongeng, ensiklopedia, atau majalah anak. Rak buku tersebut dihias menggunakan kertas warna-warni agar terlihat lebih menarik dan rapi. Mereka juga menyediakan dua buah tikar kecil agar siswa bisa duduk nyaman saat membaca.\n\nUntuk menjaga ketertiban, kelas membentuk jadwal petugas pustaka kecil yang bertugas secara bergiliran setiap hari. Petugas bertugas merapikan kembali buku yang selesai dibaca serta mencatat peminjaman buku di buku agenda. Selama jam istirahat, banyak siswa memilih membaca di pojok kelas daripada jajan berlebihan di kantin. Kebiasaan baru ini membuat kemampuan membaca dan kosakata para siswa berkembang sangat pesat. Wali kelas memberikan apresiasi berupa bintang literasi bagi siswa yang paling rajin membaca. Perpustakaan pojok sederhana itu berhasil menumbuhkan budaya cinta membaca di lingkungan sekolah.",
+                questions: [
+                    { tag: "DI MANA", q: "Di mana siswa kelas 5 SD Negeri Ngebel membuat perpustakaan pojok?", options: ["Di halaman sekolah", "Di sudut kelas", "Di ruang guru", "Di kantin sekolah"], answer: 1, image: "" },
+                    { tag: "MENGAPA", q: "Mengapa ide membuat perpustakaan pojok muncul di kelas 5?", options: ["Karena gedung perpustakaan utama sedang banjir", "Karena banyak siswa membawa buku cerita namun hanya disimpan di dalam tas", "Karena diminta oleh kepala desa", "Karena rak kayu di kelas sudah rusak"], answer: 1, image: "" },
+                    { tag: "SIAPA", q: "Apa tugas dari petugas pustaka kecil di kelas 5?", options: ["Menjual buku kepada siswa lain", "Merapikan buku yang selesai dibaca dan mencatat peminjaman", "Menghukum siswa yang datang terlambat", "Membeli buku baru di toko buku"], answer: 1, image: "" },
+                    { tag: "APA", q: "Apa apresiasi yang diberikan wali kelas bagi siswa yang paling rajin membaca?", options: ["Uang saku tambahan", "Libur sekolah satu minggu", "Bintang literasi", "Tas sekolah baru"], answer: 2, image: "" }
+                ]
+            },
+            {
+                id: "story-k1-mahir-bank",
+                title: "Petualangan Semut Merah yang Rajin",
+                tema: "Budi Pekerti",
+                level: "Mahir",
+                kelas: "1",
+                image: "",
+                content: "Di halaman belakang rumah Dini, ada sekelompok semut merah yang tinggal di dekat pohon jambu. Setiap pagi, para semut berjalan berbaris rapi untuk mencari makanan. Seekor semut kecil bernama Miko menemukan remah roti di dekat bangku taman. Remah roti itu terlalu besar untuk diangkat oleh Miko sendirian.\n\nMiko tidak menyerah dan segera memanggil teman-temannya untuk membantu. Mereka bekerja sama mengangkat remah roti itu bersama-sama dengan gembira. Meskipun jalannya menanjak, mereka tetap sabar dan saling menolong. Akhirnya, remah roti itu berhasil dibawa pulang ke sarang mereka.",
+                questions: [
+                    { tag: "DI MANA", q: "Di mana sekelompok semut merah itu tinggal?", options: ["Di dalam kamar Dini", "Di halaman belakang dekat pohon jambu", "Di atap sekolah", "Di tepi sungai"], answer: 1, image: "" },
+                    { tag: "SIAPA", q: "Siapa nama semut kecil yang menemukan remah roti?", options: ["Dini", "Miko", "Koko", "Budi"], answer: 1, image: "" },
+                    { tag: "APA", q: "Apa yang ditemukan Miko di dekat bangku taman?", options: ["Daun kering", "Biji jagung", "Remah roti", "Gula pasir"], answer: 2, image: "" },
+                    { tag: "MENGAPA", q: "Mengapa Miko memanggil teman-temannya?", options: ["Karena ia takut sendirian", "Karena remah roti itu terlalu besar untuk diangkat sendirian", "Karena hari sudah malam", "Karena ia ingin bermain petak umpet"], answer: 1, image: "" },
+                    { tag: "BAGAIMANA", q: "Bagaimana cara para semut membawa remah roti ke sarang?", options: ["Memakannya di tempat", "Melemparnya ke atas pohon", "Bekerja sama mengangkatnya bersama-sama", "Membiarkannya di bangku taman"], answer: 2, image: "" },
+                    { tag: "PESAN", q: "Sikap baik apa yang dapat kita tiru dari cerita semut merah tersebut?", options: ["Malas bekerja", "Suka bekerja sama dan saling menolong", "Suka berebut makanan", "Cepat menyerah saat kesulitan"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k2-mahir-bank",
+                title: "Hadiah dari Celengan Bambu",
+                tema: "Budi Pekerti",
+                level: "Mahir",
+                kelas: "2",
+                image: "",
+                content: "Beni mempunyai sebuah celengan unik yang terbuat dari ruas bambu. Ayah membantu Beni membuat celengan itu agar ia rajin menabung sejak kecil. Setiap hari sepulang sekolah, Beni selalu menyisihkan sebagian uang sakunya. Meskipun jumlahnya tidak banyak, Beni memasukkannya ke dalam celengan dengan sabar. Ia memiliki keinginan untuk membeli buku gambar dan pensil warna baru.\n\nSetelah enam bulan berlalu, celengan bambu Beni terasa semakin berat dan penuh. Pada hari Minggu pagi, Beni mengajak ibu membuka celengan tersebut bersama-sama. Mereka menghitung seluruh uang koin dan uang kertas yang sudah terkumpul dengan rapi. Betapa senangnya Beni karena uang tabungannya ternyata cukup untuk membeli peralatan menggambar. Selain itu, masih ada sisa uang yang ia simpan kembali ke dalam celengan baru untuk ditabung.",
+                questions: [
+                    { tag: "APA", q: "Terbuat dari apakah celengan unik milik Beni?", options: ["Kaleng bekas", "Tanah liat", "Ruas bambu", "Botol plastik"], answer: 2, image: "" },
+                    { tag: "SIAPA", q: "Siapa yang membantu Beni membuat celengan tersebut?", options: ["Ibu", "Ayah", "Kakak", "Paman"], answer: 1, image: "" },
+                    { tag: "MENGAPA", q: "Mengapa Beni rajin menyisihkan sebagian uang sakunya setiap hari?", options: ["Karena ia ingin membeli mainan robot", "Karena ia ingin membeli buku gambar dan pensil warna baru", "Karena disuruh membeli makanan ringan", "Karena uang sakunya terlalu sedikit"], answer: 1, image: "" },
+                    { tag: "KAPAN", q: "Kapan Beni mengajak ibu membuka celengan bambunya?", options: ["Hari Senin siang", "Hari Sabtu sore", "Hari Minggu pagi", "Hari Jumat malam"], answer: 2, image: "" },
+                    { tag: "BERAPA LAMA", q: "Berapa lama Beni menabung hingga celengannya penuh dan berat?", options: ["Dua bulan", "Tiga bulan", "Enam bulan", "Satu tahun"], answer: 2, image: "" },
+                    { tag: "TINDAKAN", q: "Apa yang dilakukan Beni dengan sisa uang tabungannya?", options: ["Menghabiskannya untuk jajan", "Menyimpannya kembali ke dalam celengan baru", "Membuangnya di halaman", "Membelikannya permen semua"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k3-mahir-bank",
+                title: "Sahabat di Balik Hujan Deras",
+                tema: "Petualangan",
+                level: "Mahir",
+                kelas: "3",
+                image: "",
+                content: "Sore itu, langit di atas SD Negeri Ngebel tampak mendung dan berubah menjadi kelabu. Tak lama kemudian, rintik hujan mulai turun semakin deras disertai angin sejuk. Tari dan Rani berdiri di teras sekolah sambil menunggu hujan sedikit reda. Tari merasa khawatir karena ia lupa membawa payung maupun jas hujan dari rumah. Padahal, ibunya berpesan agar ia tidak berjalan pulang saat hujan turun terlalu lebat.\n\nMelihat temannya kebingungan, Rani segera mengeluarkan payung besar berwarna biru dari dalam tasnya. Ia mengajak Tari pulang bersama karena arah rumah mereka searah. Meskipun jalanan sedikit licin dan berair, mereka berjalan dengan hati-hati sambil bercanda riang. Sesampainya di depan rumah Tari, ibu Tari menyambut mereka dengan hangat dan mengucapkan terima kasih kepada Rani. Rani pun merasa bahagia karena dapat membantu sahabatnya di saat membutuhkan.",
+                questions: [
+                    { tag: "KAPAN", q: "Kapan langit di atas SD Negeri Ngebel mulai tampak mendung?", options: ["Pagi hari", "Siang terik", "Sore hari", "Malam hari"], answer: 2, image: "" },
+                    { tag: "MENGAPA", q: "Mengapa Tari merasa khawatir saat hujan turun deras?", options: ["Karena sepatunya hilang", "Karena ia lupa membawa payung maupun jas hujan", "Karena bukunya tertinggal di kelas", "Karena ia belum mengerjakan PR"], answer: 1, image: "" },
+                    { tag: "APA", q: "Apa warna payung besar yang dikeluarkan Rani dari dalam tasnya?", options: ["Merah", "Kuning", "Hijau", "Biru"], answer: 3, image: "" },
+                    { tag: "MENGAPA", q: "Mengapa Rani mengajak Tari pulang bersama?", options: ["Karena arah rumah mereka searah", "Karena rumah Tari jauh di kota lain", "Karena Tari membawa sepeda", "Karena ibu Rani menyuruh mereka bermain"], answer: 0, image: "" },
+                    { tag: "BAGAIMANA", q: "Bagaimana mereka berjalan pulang meskipun jalanan licin dan berair?", options: ["Berlari secepat mungkin", "Berjalan dengan hati-hati sambil bercanda riang", "Berhenti di tengah jalan raya", "Melepas payung di tengah hujan"], answer: 1, image: "" },
+                    { tag: "SIAPA", q: "Siapa yang menyambut mereka dengan hangat sesampainya di depan rumah Tari?", options: ["Ayah Rani", "Ibu Tari", "Kepala sekolah", "Pak Satpam"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k4-mahir-bank",
+                title: "Rahasia Kebun Obat Keluarga",
+                tema: "Kesehatan",
+                level: "Mahir",
+                kelas: "4",
+                image: "",
+                content: "Di samping rumah Nenek Lestari terdapat lahan kecil yang selalu tampak hijau dan subur. Lahan tersebut bukan ditanami bunga hias semata, melainkan berbagai jenis tanaman obat keluarga atau TOGA. Ada jahe, kunyit, serai, kencur, hingga daun sirih yang tertata rapi di dalam pot dan bedengan tanah. Nenek menjelaskan bahwa tanaman obat tradisional telah dimanfaatkan masyarakat Indonesia secara turun-temurun untuk menjaga kesehatan tubuh. Ketika cucunya terkena batuk ringan, nenek sering meracik air jahe hangat dicampur sedikit madu murni.\n\nPada akhir pekan lalu, Dimas berkunjung dan belajar langsung cara merawat kebun obat tersebut. Nenek mengajarkan bahwa setiap tanaman membutuhkan jumlah air dan sinar matahari yang seimbang agar akarnya tetap sehat. Dimas membantu mencabuti gulma liar di sekitar tanaman kunyit lalu menambahkan pupuk organik dari kompos daun kering. Setelah selesai berkebun, nenek membuatkan segelas minuman wedang uwuh hangat yang sangat menyegarkan. Dimas berencana mengajak teman-teman sekelasnya membuat sudut tanaman obat serupa di halaman SD Negeri Ngebel.",
+                questions: [
+                    { tag: "APA", q: "Apa kepanjangan dari TOGA berdasarkan bacaan tersebut?", options: ["Taman Olahraga Gardenia", "Tanaman Obat Keluarga", "Tumbuhan Organik Garapan", "Tenaga Obat Gizi Anak"], answer: 1, image: "" },
+                    { tag: "CONTOH", q: "Manakah yang bukan termasuk tanaman obat di kebun Nenek Lestari?", options: ["Jahe dan kunyit", "Serai dan kencur", "Daun sirih", "Kaktus berduri besar"], answer: 3, image: "" },
+                    { tag: "MANFAAT", q: "Ramuan alami apa yang sering dibuat nenek ketika cucunya terkena batuk ringan?", options: ["Air dingin dan es batu", "Air jahe hangat dicampur sedikit madu murni", "Air soda manis", "Teh kental tanpa gula"], answer: 1, image: "" },
+                    { tag: "BAGAIMANA", q: "Apa yang diajarkan nenek agar akar tanaman obat tetap sehat?", options: ["Disiram air panas setiap siang", "Mendapat jumlah air dan sinar matahari yang seimbang", "Diletakkan di tempat gelap tanpa udara", "Ditutup plastik sepanjang hari"], answer: 1, image: "" },
+                    { tag: "TINDAKAN", q: "Pupuk jenis apa yang ditambahkan Dimas ke sekitar tanaman kunyit?", options: ["Pupuk kimia sintetis", "Pupuk organik dari kompos daun kering", "Pasir bangunan", "Air sabun"], answer: 1, image: "" },
+                    { tag: "RENCANA", q: "Apa rencana Dimas setelah belajar merawat kebun obat bersama nenek?", options: ["Menjual seluruh pot nenek ke pasar", "Mengajak teman-temannya membuat sudut tanaman obat di halaman sekolah", "Menebang pohon di samping rumah", "Berhenti berkunjung ke rumah nenek"], answer: 1, image: "" }
+                ]
+            },
+            {
+                id: "story-k5-mahir-bank",
+                title: "Semangat Gotong Royong di Balik Pementasan Wayang Kulit",
+                tema: "Budaya Nusantara",
+                level: "Mahir",
+                kelas: "5",
+                image: "",
+                content: "Pada malam Minggu lalu, alun-alun kecil di dekat Balai Desa Ngebel dipenuhi oleh ratusan warga yang antusias. Mereka datang dari berbagai dusun untuk menyaksikan pementasan wayang kulit semalam suntuk dalam rangka memperingati hari jadi desa. Di tengah panggung, layar kain putih berukuran besar yang disebut kelir telah terpasang dengan rapi dan disinari cahaya lampu blencong. Di bagian belakang panggung, seperangkat gamelan Jawa lengkap dengan para pengrawitnya mulai memainkan gending pembuka yang merdu.\n\nKeberhasilan pementasan seni tradisional sebesar itu tidak terlepas dari semangat gotong royong warga desa selama berhari-hari. Para pemuda desa bekerja sama mendirikan panggung bambu, menata kursi penonton, serta memasang instalasi listrik dengan aman. Sementara itu, ibu-ibu warga bergotong royong menyiapkan hidangan ringan dan minuman hangat bagi panitia, dalang, serta para penabuh gamelan. Bahkan, anak-anak sekolah ikut membantu menyebarkan undangan acara dan menjaga kebersihan area sekitar panggung sebelum acara dimulai.\n\nDi samping panggung, Arya duduk memperhatikan seorang dalang yang tengah menata puluhan tokoh wayang kulit pada batang pohon pisang atau debog. Arya merasa kagum karena satu orang dalang mampu memerankan puluhan karakter dengan suara, emosi, dan gerakan tangan yang berbeda-beda. Selain menghibur, cerita pewayangan yang dibawakan juga sarat akan nilai kebaikan, seperti kejujuran, keberanian, dan sikap saling menghormati. Melalui pementasan ini, generasi muda diajak untuk mengenal dan mencintai kekayaan budaya warisan leluhur mereka.\n\nMenjelang tengah malam, suasana di sekitar balai desa tetap terasa hangat dan penuh keakraban. Tidak ada perbedaan antara orang tua dan anak muda karena semuanya larut menikmati harmoni suara gamelan dan kisah kepahlawanan. Arya bertekad ingin belajar menabuh gamelan di sanggar seni desa pada akhir pekan mendatang. Ia menyadari bahwa jika anak muda tidak peduli untuk melestarikannya, seni tradisi seperti wayang kulit bisa terlupakan oleh zaman.",
+                questions: [
+                    { tag: "ISTILAH", q: "Apa sebutan untuk layar kain putih berukuran besar yang digunakan dalam pementasan wayang kulit?", options: ["Blencong", "Kelir", "Debog", "Gending"], answer: 1, image: "" },
+                    { tag: "PERAN", q: "Apa tugas para pengrawit dalam pementasan wayang kulit menurut bacaan tersebut?", options: ["Memasang panggung bambu dan kursi penonton", "Memainkan seperangkat gamelan Jawa pengiring pementasan", "Menyiapkan hidangan ringan untuk tamu undangan", "Menjual tiket masuk di gerbang alun-alun"], answer: 1, image: "" },
+                    { tag: "GOTONG ROYONG", q: "Bentuk bantuan apa yang dilakukan oleh anak-anak sekolah dalam persiapan acara?", options: ["Menjadi dalang utama selama semalam suntuk", "Memasang instalasi listrik panggung", "Menyebarkan undangan dan menjaga kebersihan area sekitar panggung", "Memasak hidangan untuk seluruh penonton"], answer: 2, image: "" },
+                    { tag: "KAGUM", q: "Mengapa Arya merasa kagum kepada seorang dalang?", options: ["Karena dalang mampu memainkan semua alat gamelan sendirian", "Karena satu orang dalang mampu memerankan puluhan karakter dengan suara dan gerakan berbeda", "Karena dalang bisa membuat batang pohon pisang dari kayu", "Karena dalang membawa seluruh kursi penonton dari rumah"], answer: 1, image: "" },
+                    { tag: "NILAI", q: "Nilai kebaikan apa saja yang terkandung dalam cerita pewayangan yang dibawakan?", options: ["Kemewahan, persaingan, dan kesombongan", "Kejujuran, keberanian, dan sikap saling menghormati", "Kecepatan, kekuatan fisik, dan kekuasaan", "Ketertutupan terhadap budaya modern"], answer: 1, image: "" },
+                    { tag: "KESIMPULAN", q: "Apa tekad Arya setelah menyaksikan pementasan wayang kulit tersebut?", options: ["Ingin belajar menabuh gamelan di sanggar seni desa untuk melestarikan budaya", "Ingin pergi ke luar kota setiap malam Minggu", "Ingin mengganti gamelan dengan musik elektronik", "Ingin berhenti menonton pertunjukan seni tradisional"], answer: 0, image: "" }
+                ]
+            },
+            {
+                id: "story-k6-mahir-bank",
+                title: "Inovasi Kompos Pintar dari Sampah Dapur",
+                tema: "Sains & Teknologi",
+                level: "Mahir",
+                kelas: "6",
+                image: "",
+                content: "Setiap hari, rumah tangga menghasilkan berbagai jenis sampah sisa makanan seperti kulit buah, potongan sayuran, dan daun kering. Apabila sampah organik tersebut hanya dibuang ke tempat pembuangan akhir secara menumpuk, ia akan menghasilkan gas metana yang dapat memperburuk pemanasan global. Menyadari persoalan tersebut, kelompok kader lingkungan SD Negeri Ngebel menggagas proyek inovasi pengolahan sampah organik menjadi pupuk kompos padat dan cair. Proyek ini dipimpin oleh Nadia bersama empat rekannya yang rutin mengumpulkan sisa bahan organik dari kantin sekolah setiap siang.\n\nProses pembuatan kompos dimulai dengan mencacah potongan sayuran dan daun kering menjadi ukuran yang lebih kecil agar cepat terurai. Selanjutnya, bahan-bahan tersebut dimasukkan ke dalam tong komposter khusus yang telah dilengkapi lubang udara kecil di sekeliling dindingnya. Untuk mempercepat proses pembusukan alami oleh bakteri baik, Nadia menambahkan cairan aktivator alami yang terbuat dari campuran air cucian beras dan sedikit gula merah. Campuran bahan di dalam tong kemudian ditutup rapat dan diaduk secara rutin setiap tiga hari sekali agar kelembapannya tetap terjaga.\n\nSelama proses pengomposan berlangsung, para siswa mencatat perubahan suhu dan aroma di dalam buku log pengamatan mingguan. Pada minggu kedua, suhu di dalam tong terasa sedikit hangat yang menandakan mikroorganisme pengurai sedang bekerja dengan aktif. Setelah kurang lebih enam minggu, sisa sayuran dan daun kering tersebut berubah wujud menjadi tanah berwarna cokelat kehitaman yang gembur dan berbau harum seperti tanah hutan. Cairan yang menampung di bagian dasar tong juga dapat dipanen sebagai pupuk organik cair yang kaya akan nutrisi bagi tanaman.\n\nPupuk kompos hasil karya siswa tersebut kemudian digunakan untuk menyuburkan kebun obat keluarga dan taman bunga di halaman sekolah. Hasilnya sungguh menakjubkan karena tanaman tumbuh lebih hijau, subur, dan berbuah lebat tanpa bantuan pupuk kimia berbahaya. Keberhasilan proyek sederhana ini membuat warga sekitar tertarik untuk belajar dan menerapkannya di rumah masing-masing. Melalui inovasi ini, siswa belajar bahwa dengan sedikit kreativitas dan ilmu pengetahuan, sampah yang semula dianggap tidak berguna dapat diubah menjadi sesuatu yang sangat bermanfaat.",
+                questions: [
+                    { tag: "MASALAH", q: "Apa dampak buruk jika sampah organik rumah tangga hanya dibuang menumpuk di tempat pembuangan akhir?", options: ["Tanah menjadi terlalu gembur dan subur", "Menghasilkan gas metana yang memperburuk pemanasan global", "Air hujan menjadi lebih jernih dan segar", "Jumlah serangga di kantin sekolah berkurang drastis"], answer: 1, image: "" },
+                    { tag: "PROSEDUR", q: "Mengapa potongan sayuran dan daun kering harus dicacah menjadi ukuran kecil terlebih dahulu?", options: ["Agar mudah dimakan oleh hewan ternak", "Agar tong komposter tidak cepat penuh", "Agar bahan organik lebih cepat terurai", "Agar warnanya berubah menjadi hijau terang"], answer: 2, image: "" },
+                    { tag: "BAHAN", q: "Apa fungsi penambahan campuran air cucian beras dan sedikit gula merah dalam pembuatan kompos?", options: ["Sebagai pewarna alami agar kompos terlihat menarik", "Sebagai cairan aktivator alami untuk mempercepat kerja bakteri pengurai", "Untuk mendinginkan suhu di dalam tong hingga membeku", "Untuk menghilangkan seluruh udara di dalam tong"], answer: 1, image: "" },
+                    { tag: "CIRI KEBERHASILAN", q: "Bagaimana ciri-ciri fisik kompos yang sudah matang dan siap digunakan setelah enam minggu?", options: ["Berbentuk cair sepenuhnya dan berbau menyengat", "Berwarna cokelat kehitaman, gembur, dan berbau harum seperti tanah hutan", "Masih berupa potongan daun utuh dan keras", "Berwarna putih pucat dan sangat basah"], answer: 1, image: "" },
+                    { tag: "PENGAMATAN", q: "Apa tanda bahwa mikroorganisme pengurai di dalam tong komposter sedang bekerja dengan aktif pada minggu kedua?", options: ["Tong mengeluarkan suara yang sangat bising", "Suhu di dalam tong terasa sedikit hangat", "Gula merah mengkristal di atas tutup tong", "Tanaman di sekitar tong langsung layu"], answer: 1, image: "" },
+                    { tag: "MANFAAT", q: "Apa dampak positif keberhasilan proyek kompos ini bagi lingkungan sekolah dan warga?", options: ["Sekolah harus membeli lebih banyak pupuk kimia dari kota", "Kebun sekolah menjadi subur tanpa pupuk kimia dan menginspirasi warga sekitar", "Kantin sekolah berhenti menjual buah dan sayuran", "Sampah plastik di sekolah ikut berubah menjadi tanah"], answer: 1, image: "" }
+                ]
             }
         ];
 
-        const DEFAULT_THEMES = ["Lingkungan", "Budi Pekerti", "Budaya Nusantara", "Sains & Teknologi", "Petualangan", "Kesehatan", "Kebangsaan"];
+        const DEFAULT_THEMES = [
+            "Lingkungan", "Budi Pekerti", "Budaya Nusantara", "Sains & Teknologi", "Petualangan", "Kesehatan", "Kebangsaan"
+        ];
 
-        // State Aplikasi
-        let teachers = JSON.parse(localStorage.getItem('lc_teachers')) || [...DEFAULT_TEACHERS];
-        let students = JSON.parse(localStorage.getItem('lc_students')) || [];
-        let stories = JSON.parse(localStorage.getItem('lc_stories')) || [...DEFAULT_STORIES];
-        let results = JSON.parse(localStorage.getItem('lc_results')) || [];
-        let readHistory = JSON.parse(localStorage.getItem('lc_read_history')) || [];
+        const BG_THEME_MAP = {
+            blue:   { body: '#f0f7ff', login: 'bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-600' },
+            green:  { body: '#ecfdf5', login: 'bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700' },
+            purple: { body: '#f5f3ff', login: 'bg-gradient-to-br from-purple-500 via-violet-600 to-fuchsia-600' },
+            warm:   { body: '#fffbeb', login: 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500' },
+            sunset: { body: '#fff1f2', login: 'bg-gradient-to-br from-rose-500 via-pink-600 to-orange-500' },
+            dark:   { body: '#0f172a', login: 'bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-800' }
+        };
+
+        function loadJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+
+        let teachers = loadJson('lc_teachers', DEFAULT_TEACHERS);
+        if (!Array.isArray(teachers) || teachers.length === 0) teachers = [...DEFAULT_TEACHERS];
+        let students = loadJson('lc_students', []);
+        let stories = loadJson('lc_stories', DEFAULT_STORIES);
+        if (!Array.isArray(stories) || stories.length === 0) {
+            stories = [...DEFAULT_STORIES];
+        } else {
+            // Pastikan bacaan contoh bertingkat terbaru ikut tersedia tanpa menghapus cerita buatan guru
+            DEFAULT_STORIES.forEach(defStory => {
+                if (!stories.some(s => s.id === defStory.id)) {
+                    stories.push(defStory);
+                }
+            });
+        }
+        let results = loadJson('lc_results', []);
+        let readHistory = loadJson('lc_read_history', []);
         let schoolLogo = localStorage.getItem('lc_school_logo') || "";
-        let themes = JSON.parse(localStorage.getItem('lc_themes')) || [...DEFAULT_THEMES];
+        let themes = loadJson('lc_themes', DEFAULT_THEMES);
+        if (!Array.isArray(themes)) themes = [...DEFAULT_THEMES];
         let appBgTheme = localStorage.getItem('lc_bg_theme') || "blue";
         let appFontFamily = localStorage.getItem('lc_font_family') || "Inter";
 
-        const BG_THEME_MAP = {
-            blue: { body: '#f0f7ff', login: 'bg-gradient-to-br from-sky-500 via-indigo-600 to-violet-600' },
-            green: { body: '#ecfdf5', login: 'bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700' },
-            purple: { body: '#f5f3ff', login: 'bg-gradient-to-br from-fuchsia-600 via-purple-600 to-indigo-700' },
-            warm: { body: '#fffbeb', login: 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500' },
-            sunset: { body: '#fff1f2', login: 'bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400' },
-            dark: { body: '#0f172a', login: 'bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950' }
-        };
-
         let currentUser = null;
         let currentKelasStories = [];
-        let currentStoryIndex = 0;
+        let currentStoryIndex = -1;
         let currentStory = null;
         let currentQuestionIndex = 0;
         let userAnswers = [];
-        let liveInterval = null;
         let activeGuruTab = 'rekap';
+        let liveInterval = null;
 
         function saveData() {
             localStorage.setItem('lc_teachers', JSON.stringify(teachers));
@@ -916,10 +1228,16 @@
             localStorage.setItem('lc_stories', JSON.stringify(stories));
             localStorage.setItem('lc_results', JSON.stringify(results));
             localStorage.setItem('lc_read_history', JSON.stringify(readHistory));
-            localStorage.setItem('lc_school_logo', schoolLogo);
+            localStorage.setItem('lc_school_logo', schoolLogo || "");
             localStorage.setItem('lc_themes', JSON.stringify(themes));
             localStorage.setItem('lc_bg_theme', appBgTheme);
             localStorage.setItem('lc_font_family', appFontFamily);
+        }
+
+        function getLevelBadgeClass(level) {
+            if (level === 'Mahir') return 'bg-rose-100 text-rose-700';
+            if (level === 'Menengah') return 'bg-violet-100 text-violet-700';
+            return 'bg-emerald-100 text-emerald-700';
         }
 
         function applyAppearance() {
@@ -1065,10 +1383,10 @@
             currentUser = { role: 'guru', ...found };
             document.getElementById('login-view')?.classList.add('hidden');
             document.getElementById('guru-app')?.classList.remove('hidden');
-            document.getElementById('guru-header-info').textContent = `${found.name} • ${found.kelas === 'SEMUA' ? 'Semua Kelas (Admin)' : 'Kelas ' + found.kelas + ' SD'}`;
+            document.getElementById('guru-header-info').textContent = `${found.name} • ${found.kelas === 'SEMUA' ? 'Semua Kelas' : 'Kelas ' + found.kelas + ' SD'}`;
             const adminTabBtn = document.getElementById('gtab-admin');
             if (adminTabBtn) {
-                const isAdmin = found.username.toLowerCase() === 'guru' || found.kelas === 'SEMUA';
+                const isAdmin = found.username.toLowerCase() === 'guru';
                 adminTabBtn.classList.toggle('hidden', !isAdmin);
             }
             switchGuruTab('rekap');
@@ -1141,23 +1459,46 @@
                 grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-8 text-center text-slate-500 border border-slate-100">Belum ada cerita untuk Kelas ${currentUser.kelas} SD.</div>`;
                 return;
             }
-            grid.innerHTML = currentKelasStories.map((s, idx) => `
-                <div onclick="openStory(${idx})" class="cursor-pointer bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:shadow-md hover:border-indigo-200 transition flex flex-col justify-between">
-                    <div>
-                        <div class="flex flex-wrap items-center gap-1.5 mb-2">
-                            <span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">Kelas ${s.kelas} SD • ${(s.questions || []).length} Soal</span>
-                            ${s.tema ? `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">🏷️ ${s.tema}</span>` : ''}
+            grid.innerHTML = currentKelasStories.map((s, idx) => {
+                const storyResults = results.filter(r => String(r.nisn) === String(currentUser.nisn) && r.storyId === s.id);
+                const hasQuiz = storyResults.length > 0;
+                const bestScore = hasQuiz ? Math.max(...storyResults.map(r => Number(r.score || 0))) : null;
+                const hasRead = readHistory.some(r => String(r.nisn) === String(currentUser.nisn) && r.storyId === s.id);
+
+                let cardStyle = 'bg-white border-slate-100 hover:border-indigo-200';
+                let statusBadge = `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">Belum Dibaca</span>`;
+                let actionText = 'Baca Cerita';
+                if (hasQuiz) {
+                    cardStyle = 'bg-emerald-50/70 border-emerald-200 hover:border-emerald-300';
+                    statusBadge = `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">✅ Kuis Selesai (Nilai: ${bestScore})</span>`;
+                    actionText = 'Baca / Ulangi Kuis';
+                } else if (hasRead) {
+                    cardStyle = 'bg-amber-50/70 border-amber-200 hover:border-amber-300';
+                    statusBadge = `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">📖 Sudah Dibaca</span>`;
+                    actionText = 'Lanjutkan ke Kuis';
+                }
+
+                const level = s.level || 'Pemula';
+                return `
+                    <div onclick="openStory(${idx})" class="cursor-pointer rounded-2xl p-5 shadow-sm border transition flex flex-col justify-between hover:shadow-md ${cardStyle}">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                                <span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">Kelas ${s.kelas} SD • ${(s.questions || []).length} Soal</span>
+                                <span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full ${getLevelBadgeClass(level)}">⭐ ${level}</span>
+                                ${s.tema ? `<span class="inline-block text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">🏷️ ${s.tema}</span>` : ''}
+                            </div>
+                            <div class="mb-2.5">${statusBadge}</div>
+                            ${s.image ? `<img src="${s.image}" alt="${s.title}" class="w-full h-32 object-cover rounded-xl mb-3 bg-slate-50">` : ''}
+                            <h4 class="font-extrabold text-slate-800 text-base mb-1">${s.title}</h4>
+                            <p class="text-xs text-slate-500 line-clamp-2">${s.content}</p>
                         </div>
-                        ${s.image ? `<img src="${s.image}" alt="${s.title}" class="w-full h-32 object-cover rounded-xl mb-3 bg-slate-50">` : ''}
-                        <h4 class="font-extrabold text-slate-800 text-base mb-1">${s.title}</h4>
-                        <p class="text-xs text-slate-500 line-clamp-2">${s.content}</p>
+                        <div class="mt-4 pt-3 border-t border-slate-200/60 text-xs font-bold text-indigo-600 flex items-center justify-between">
+                            <span>${actionText}</span>
+                            <span>→</span>
+                        </div>
                     </div>
-                    <div class="mt-4 pt-3 border-t border-slate-100 text-xs font-bold text-indigo-600 flex items-center justify-between">
-                        <span>Baca Cerita</span>
-                        <span>→</span>
-                    </div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
         function openStory(index) {
@@ -1171,7 +1512,7 @@
             document.getElementById('siswa-result-view').classList.add('hidden');
             document.getElementById('siswa-read-view').classList.remove('hidden');
 
-            document.getElementById('read-story-badge').textContent = `Kelas ${story.kelas} SD${story.tema ? ' • Tema: ' + story.tema : ''} • ${(story.questions || []).length} Soal`;
+            document.getElementById('read-story-badge').textContent = `Kelas ${story.kelas} SD • Level: ${story.level || 'Pemula'}${story.tema ? ' • Tema: ' + story.tema : ''} • ${(story.questions || []).length} Soal`;
             document.getElementById('read-story-title').textContent = story.title;
             document.getElementById('read-story-content').textContent = story.content;
 
@@ -1420,7 +1761,7 @@
         // ==================== DASHBOARD GURU ====================
         function switchGuruTab(tab) {
             activeGuruTab = tab;
-            const isAdmin = currentUser && (String(currentUser.username || '').toLowerCase() === 'guru' || currentUser.kelas === 'SEMUA');
+            const isAdmin = currentUser && String(currentUser.username || '').toLowerCase() === 'guru';
             ['rekap', 'riwayat', 'siswa', 'cerita', 'admin'].forEach(t => {
                 const btn = document.getElementById(`gtab-${t}`);
                 const panel = document.getElementById(`gpanel-${t}`);
@@ -1519,7 +1860,7 @@
                 showToast('Cerita tidak ditemukan atau sudah dihapus.', 'warning');
                 return;
             }
-            document.getElementById('modal-bacaan-kelas').textContent = `Kelas ${s.kelas} SD${s.tema ? ' • Tema: ' + s.tema : ''}`;
+            document.getElementById('modal-bacaan-kelas').textContent = `Kelas ${s.kelas} SD • Level: ${s.level || 'Pemula'}${s.tema ? ' • Tema: ' + s.tema : ''}`;
             document.getElementById('modal-bacaan-title').textContent = s.title;
             document.getElementById('modal-bacaan-content').textContent = s.content;
             const img = document.getElementById('modal-bacaan-image');
@@ -1795,6 +2136,7 @@
             e.preventDefault();
             const title = document.getElementById('new-story-title').value.trim();
             const tema = document.getElementById('new-story-tema').value.trim();
+            const level = document.getElementById('new-story-level').value;
             const kelas = document.getElementById('new-story-kelas').value;
             const content = document.getElementById('new-story-content').value.trim();
             const fileInput = document.getElementById('new-story-file');
@@ -1852,6 +2194,7 @@
                 id: 'story-' + Date.now(),
                 title,
                 tema,
+                level,
                 kelas,
                 content,
                 image: storyImage,
@@ -1883,7 +2226,7 @@
                         ${s.image ? `<img src="${s.image}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 bg-white">` : `<div class="w-14 h-14 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl">📖</div>`}
                         <div>
                             <h4 class="font-bold text-slate-800 text-sm">${s.title}</h4>
-                            <p class="text-xs text-slate-500">Kelas ${s.kelas} SD${s.tema ? ' • 🏷️ ' + s.tema : ''} • ${(s.questions || []).length} Soal</p>
+                            <p class="text-xs text-slate-500">Kelas ${s.kelas} SD • ⭐ ${s.level || 'Pemula'}${s.tema ? ' • 🏷️ ' + s.tema : ''} • ${(s.questions || []).length} Soal</p>
                         </div>
                     </div>
                     <div class="flex items-center gap-2">
