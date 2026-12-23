@@ -1067,7 +1067,10 @@
             document.getElementById('guru-app')?.classList.remove('hidden');
             document.getElementById('guru-header-info').textContent = `${found.name} • ${found.kelas === 'SEMUA' ? 'Semua Kelas (Admin)' : 'Kelas ' + found.kelas + ' SD'}`;
             const adminTabBtn = document.getElementById('gtab-admin');
-            if (adminTabBtn) adminTabBtn.classList.toggle('hidden', found.kelas !== 'SEMUA');
+            if (adminTabBtn) {
+                const isAdmin = found.username.toLowerCase() === 'guru' || found.kelas === 'SEMUA';
+                adminTabBtn.classList.toggle('hidden', !isAdmin);
+            }
             switchGuruTab('rekap');
             if (liveInterval) clearInterval(liveInterval);
             liveInterval = setInterval(() => {
@@ -1417,10 +1420,16 @@
         // ==================== DASHBOARD GURU ====================
         function switchGuruTab(tab) {
             activeGuruTab = tab;
+            const isAdmin = currentUser && (String(currentUser.username || '').toLowerCase() === 'guru' || currentUser.kelas === 'SEMUA');
             ['rekap', 'riwayat', 'siswa', 'cerita', 'admin'].forEach(t => {
                 const btn = document.getElementById(`gtab-${t}`);
                 const panel = document.getElementById(`gpanel-${t}`);
                 if (!btn || !panel) return;
+                if (t === 'admin' && !isAdmin) {
+                    btn.classList.add('hidden');
+                    panel.classList.add('hidden');
+                    return;
+                }
                 if (t === tab) {
                     btn.className = 'px-4 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow transition';
                     panel.classList.remove('hidden');
