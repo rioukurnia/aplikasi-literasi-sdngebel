@@ -1349,8 +1349,8 @@
 
         async function fetchNanoBananaImage(title, content, kelas) {
             const promptText = `Ilustrasi buku cerita anak SD yang ceria, penuh warna, ramah anak, tanpa teks untuk cerita berjudul "${title}" (${kelas}). Ringkasan: ${String(content || '').slice(0, 180)}`;
-            // Isi dengan URL Cloudflare Worker Anda (contoh: https://literasi-ai-ngebel.nama.workers.dev)
-            const AI_PROXY_URL = "";
+            // URL Cloudflare Worker Production Anda (API Key tersimpan aman di Cloudflare Secrets)
+            const AI_PROXY_URL = "https://aplikasi-literasi-sdngebel.riou-suiko.workers.dev";
             if (AI_PROXY_URL) {
                 try {
                     const proxyRes = await fetch(AI_PROXY_URL, {
