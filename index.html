@@ -1349,6 +1349,23 @@
 
         async function fetchNanoBananaImage(title, content, kelas) {
             const promptText = `Ilustrasi buku cerita anak SD yang ceria, penuh warna, ramah anak, tanpa teks untuk cerita berjudul "${title}" (${kelas}). Ringkasan: ${String(content || '').slice(0, 180)}`;
+            // Isi dengan URL Cloudflare Worker Anda (contoh: https://literasi-ai-ngebel.nama.workers.dev)
+            const AI_PROXY_URL = "";
+            if (AI_PROXY_URL) {
+                try {
+                    const proxyRes = await fetch(AI_PROXY_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prompt: promptText })
+                    });
+                    if (proxyRes.ok) {
+                        const proxyData = await proxyRes.json();
+                        if (proxyData?.image) return proxyData.image;
+                    }
+                } catch (e) {
+                    console.warn('Proxy AI gagal dihubungi, beralih ke fallback:', e);
+                }
+            }
             const apiKey = "";
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
             const payload = {
