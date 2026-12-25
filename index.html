@@ -667,6 +667,14 @@
             const m = String(val || '').match(/[1-6]/);
             return m ? `Kelas ${m[0]} SD` : String(val || '-');
         }
+        function getStoryText(s) {
+            if (!s) return '';
+            return s.content || s.text || s.isi || s.bacaan || s.body || s.story || '';
+        }
+        function getStoryImage(s) {
+            if (!s) return '';
+            return s.image || s.imageUrl || s.img || s.gambar || s.thumbnail || '';
+        }
         function showToast(msg, type = 'info') {
             const colors = {
                 success: 'bg-emerald-600 text-white',
@@ -697,48 +705,75 @@
         function saveTeachers() { localStorage.setItem(KEYS.TEACHERS, JSON.stringify(teachers)); }
         function saveHistory() { localStorage.setItem(KEYS.HISTORY, JSON.stringify(historyList)); }
 
-        // ==================== NAVIGASI LOGIN ====================
-        function switchLoginTab(tab) {
-            ['siswa', 'ortu', 'guru', 'admin'].forEach(t => {
-                const btn = document.getElementById(`tab-btn-${t}`);
-                btn.className = t === tab
-                    ? 'py-2 rounded-xl text-[11px] sm:text-xs font-bold transition bg-white text-indigo-600 shadow-sm'
-                    : 'py-2 rounded-xl text-[11px] sm:text-xs font-bold transition text-slate-500 hover:text-slate-700';
-            });
-            document.getElementById('form-login-siswa').classList.toggle('hidden', tab !== 'siswa');
-            document.getElementById('form-login-ortu').classList.toggle('hidden', tab !== 'ortu');
-            document.getElementById('guru-auth-container').classList.toggle('hidden', tab !== 'guru');
-            document.getElementById('form-login-admin').classList.toggle('hidden', tab !== 'admin');
-            if (tab === 'guru') showGuruSubForm('login');
+        // ==================== SINKRONISASI CLOUD (FIRESTORE) YANG AMAN ====================
+        async function syncStoryToCloud(story) {
+            if (!db || !story || !story.id) return;
+            try {
+                await db.collection('stories').doc(story.id).set(story, { merge: true });
+            } catch (e) {
+                console.warn('Gagal sinkron cerita ke Cloud (mode lokal aktif):', e);
+            }
         }
-        function showGuruSubForm(sub) {
-            document.getElementById('form-login-guru').classList.toggle('hidden', sub !== 'login');
-            document.getElementById('form-register-guru').classList.toggle('hidden', sub !== 'register');
-            document.getElementById('form-forgot-guru').classList.toggle('hidden', sub !== 'forgot');
+        async function deleteStoryFromCloud(storyId) {
+            if (!db || !storyId) return;
+            try {
+                await db.collection('stories').doc(storyId).delete();
+            } catch (e) {
+                console.warn('Gagal hapus cerita di Cloud:', e);
+            }
         }
-        function showOnlyApp(id) {
-            ['login-view', 'siswa-app', 'ortu-app', 'guru-app'].forEach(v => {
-                document.getElementById(v).classList.toggle('hidden', v !== id);
-            });
+        async function syncStudentToCloud(student) {
+            if (!db || !student) return;
+            const docId = String(student.nis || student.nisn || '').trim();
+            if (!docId) return;
+            try {
+                await db.collection('students').doc(docId).set(student, { merge: true });
+            } catch (e) {
+                console.warn('Gagal sinkron siswa ke Cloud:', e);
+            }
         }
-        function logout() {
-            currentUser = null;
-            showOnlyApp('login-view');
-        }
-
-        // ==================== LOGIN SISWA ====================
-        function autoFillSiswaByNisn(val) {
-            const clean = val.trim();
-            const hint = document.getElementById('siswa-nisn-hint');
-            const found = studentsList.find(s => String(s.nis || s.nisn || '').trim() === clean);
-            if (found && clean) {
-                document.getElementById('siswa-nama').value = found.nama || '';
-                const num = (normalizeKelas(found.kelas).match(/[1-6]/) || ['1'])[0];
-                document.getElementById('siswa-kelas').value = num;
-                hint.textContent = `✓ Data ditemukan: ${found.nama}`;
-                hint.classList.remove('hidden');
-            } else {
-                hint.classList.add('hidden');
+        async function loadFromCloudSafe() {
+            if (!db) return;
+            try {
+                const [stSnap, stuSnap, histSnap] = await Promise.all([
+                    db.collection('stories').get().catch(() => null),
+                    db.collection('students').get().catch(() => null),
+                    db.collection('history').get().catch(() => null)
+                ]);
+                if (stSnap && !stSnap.empty) {
+                    const cloudStories = [];
+                    stSnap.forEach(doc => cloudStories.push({ id: doc.id, ...doc.data() }));
+                    if (cloudStories.length > 0) {
+                        stories = cloudStories;
+                        saveStories();
+                    }
+                }
+                if (stuSnap && !stuSnap.empty) {
+                    const cloudStudents = [];
+                    stuSnap.forEach(doc => cloudStudents.push(doc.data()));
+                    if (cloudStudents.length > 0) {
+                        studentsList = cloudStudents;
+                        saveStudents();
+                    }
+                }
+                if (histSnap && !histSnap.empty) {
+                    const cloudHistory = [];
+                    histSnap.forEach(doc => cloudHistory.push({ id: doc.id, ...doc.data() }));
+                    if (cloudHistory.length > 0) {
+                        historyList = cloudHistory;
+                        saveHistory();
+                    }
+                }
+                if (currentUser) {
+                    if (currentUser.role === 'siswa') showSiswaHome();
+                    else if (currentUser.role === 'guru' || currentUser.role === 'admin') {
+                        renderTeacherStories();
+                        renderTeacherResults();
+                        if (currentUser.role === 'admin') renderAdminLists();
+                    }
+                }
+            } catch (e) {
+                console.warn('Sinkronisasi awal Cloud dilewati (mode lokal aktif):', e);
             }
         }
         function handleSiswaLogin(e) {
@@ -765,9 +800,11 @@
             }
             grid.innerHTML = list.map(s => {
                 const done = historyList.find(h => String(h.nis || h.nisn) === String(currentUser.nis) && h.storyId === s.id);
+                const imgSrc = getStoryImage(s);
                 return `
                     <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 flex flex-col justify-between gap-4 hover:shadow-md transition">
                         <div>
+                            ${imgSrc ? `<img src="${imgSrc}" alt="${s.title || 'Cerita'}" class="w-full h-36 object-cover rounded-2xl mb-3 bg-slate-50 border border-slate-100">` : ''}
                             <div class="flex items-center justify-between gap-2 mb-2">
                                 <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">${s.level || 'Pemula'}</span>
                                 ${done ? `<span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">✅ Selesai • Nilai ${done.score}</span>` : ''}
@@ -790,9 +827,11 @@
             document.getElementById('siswa-quiz-view').classList.remove('hidden');
             document.getElementById('read-story-badge').textContent = `${normalizeKelas(currentStory.kelas)} • ${currentStory.level || 'Pemula'}`;
             document.getElementById('read-story-title').textContent = currentStory.title;
-            document.getElementById('read-story-content').textContent = currentStory.content;
+            const storyText = getStoryText(currentStory);
+            document.getElementById('read-story-content').textContent = storyText || 'Teks bacaan belum diisi pada cerita ini.';
             const img = document.getElementById('read-story-image');
-            if (currentStory.image) { img.src = currentStory.image; img.classList.remove('hidden'); }
+            const imgSrc = getStoryImage(currentStory);
+            if (imgSrc) { img.src = imgSrc; img.classList.remove('hidden'); }
             else { img.classList.add('hidden'); }
             renderQuizQuestion();
         }
@@ -1051,9 +1090,10 @@
             if (!s) return;
             document.getElementById('modal-bacaan-kelas').textContent = `${normalizeKelas(s.kelas)} • ${s.level || 'Pemula'}`;
             document.getElementById('modal-bacaan-title').textContent = s.title;
-            document.getElementById('modal-bacaan-content').textContent = s.content;
+            document.getElementById('modal-bacaan-content').textContent = getStoryText(s) || 'Teks bacaan belum diisi.';
             const img = document.getElementById('modal-bacaan-image');
-            if (s.image) { img.src = s.image; img.classList.remove('hidden'); }
+            const imgSrc = getStoryImage(s);
+            if (imgSrc) { img.src = imgSrc; img.classList.remove('hidden'); }
             else { img.classList.add('hidden'); }
             document.getElementById('modal-bacaan').classList.remove('hidden');
         }
@@ -1199,6 +1239,7 @@
                         if (idx >= 0) {
                             stories[idx].image = imgUrl;
                             saveStories();
+                            syncStoryToCloud(stories[idx]);
                             renderTeacherStories();
                             successCount++;
                         }
@@ -1265,9 +1306,14 @@
             }));
             if (id) {
                 const idx = stories.findIndex(s => s.id === id);
-                if (idx >= 0) stories[idx] = { ...stories[idx], kelas, level, title, content, image: editorImageBase64, questions };
+                if (idx >= 0) {
+                    stories[idx] = { ...stories[idx], kelas, level, title, content, image: editorImageBase64, questions };
+                    syncStoryToCloud(stories[idx]);
+                }
             } else {
-                stories.unshift({ id: 's-' + Date.now(), kelas, level, title, content, image: editorImageBase64, questions });
+                const newStory = { id: 's-' + Date.now(), kelas, level, title, content, image: editorImageBase64, questions };
+                stories.unshift(newStory);
+                syncStoryToCloud(newStory);
             }
             saveStories();
             closeStoryEditor();
@@ -1277,6 +1323,7 @@
         function deleteStory(id) {
             stories = stories.filter(s => s.id !== id);
             saveStories();
+            deleteStoryFromCloud(id);
             renderTeacherStories();
             showToast('Bacaan dihapus.', 'info');
         }
@@ -1324,8 +1371,10 @@
                         });
                     }
                 });
-                stories = [...Array.from(map.values()), ...stories];
+                const newStories = Array.from(map.values());
+                stories = [...newStories, ...stories];
                 saveStories();
+                newStories.forEach(st => syncStoryToCloud(st));
                 renderTeacherStories();
                 showToast(`${map.size} bacaan berhasil diunggah dari Excel!`, 'success');
             };
@@ -1353,8 +1402,10 @@
                     const kelas = normalizeKelas(r.Kelas || 'Kelas 1 SD');
                     if (!nis || !nama) return;
                     const idx = studentsList.findIndex(s => String(s.nis || s.nisn) === nis);
-                    if (idx >= 0) studentsList[idx] = { nis, nisn: nis, nama, kelas };
-                    else studentsList.push({ nis, nisn: nis, nama, kelas });
+                    const stuObj = { nis, nisn: nis, nama, kelas };
+                    if (idx >= 0) studentsList[idx] = stuObj;
+                    else studentsList.push(stuObj);
+                    syncStudentToCloud(stuObj);
                     added++;
                 });
                 saveStudents();
@@ -1447,8 +1498,63 @@
             showToast('Seluruh nilai kuis siswa telah direset.', 'info');
         }
 
+        // ==================== NAVIGASI UI & TAB LOGIN ====================
+        function showOnlyApp(appId) {
+            ['login-view', 'siswa-app', 'ortu-app', 'guru-app'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', id !== appId);
+            });
+        }
+        function switchLoginTab(role) {
+            const tabs = ['siswa', 'ortu', 'guru', 'admin'];
+            tabs.forEach(t => {
+                const btn = document.getElementById('tab-btn-' + t);
+                if (btn) {
+                    if (t === role) {
+                        btn.className = 'py-2 rounded-xl text-[11px] sm:text-xs font-bold transition bg-white text-indigo-600 shadow-sm';
+                    } else {
+                        btn.className = 'py-2 rounded-xl text-[11px] sm:text-xs font-bold transition text-slate-500 hover:text-slate-700';
+                    }
+                }
+            });
+            document.getElementById('form-login-siswa')?.classList.toggle('hidden', role !== 'siswa');
+            document.getElementById('form-login-ortu')?.classList.toggle('hidden', role !== 'ortu');
+            document.getElementById('guru-auth-container')?.classList.toggle('hidden', role !== 'guru');
+            document.getElementById('form-login-admin')?.classList.toggle('hidden', role !== 'admin');
+            if (role === 'guru') showGuruSubForm('login');
+        }
+        function showGuruSubForm(type) {
+            document.getElementById('form-login-guru')?.classList.toggle('hidden', type !== 'login');
+            document.getElementById('form-register-guru')?.classList.toggle('hidden', type !== 'register');
+            document.getElementById('form-forgot-guru')?.classList.toggle('hidden', type !== 'forgot');
+        }
+        function autoFillSiswaByNisn(val) {
+            const nis = String(val || '').trim();
+            const hint = document.getElementById('siswa-nisn-hint');
+            if (!nis) { if (hint) hint.classList.add('hidden'); return; }
+            const found = studentsList.find(s => String(s.nis || s.nisn || '').trim() === nis);
+            if (found) {
+                document.getElementById('siswa-nama').value = found.nama || '';
+                const m = String(found.kelas || '').match(/[1-6]/);
+                if (m) document.getElementById('siswa-kelas').value = m[0];
+                if (hint) {
+                    hint.textContent = `✅ Ditemukan: ${found.nama} (${normalizeKelas(found.kelas)})`;
+                    hint.classList.remove('hidden');
+                }
+            } else if (hint) {
+                hint.classList.add('hidden');
+            }
+        }
+        function logout() {
+            currentUser = null;
+            currentStory = null;
+            showOnlyApp('login-view');
+            switchLoginTab('siswa');
+        }
+
         // ==================== INIT ====================
         loadAllData();
+        loadFromCloudSafe();
     </script>
 </body>
 </html>
