@@ -106,18 +106,15 @@
                         </select>
                     </div>
                     <div class="sm:col-span-1">
-                        <label class="block text-xs font-bold text-slate-600 mb-1">Gambar (JPG/PNG/WebP atau AI)</label>
-                        <div class="flex flex-col gap-1.5">
-                            <input id="edit-story-image-file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="handleStoryImageFile(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                            <button type="button" id="btn-gen-single-image" onclick="generateSingleStoryImage()" class="w-full py-1.5 px-3 rounded-lg bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-bold hover:opacity-95 transition">✨ Buat Visual AI (Nano Banana)</button>
-                        </div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Gambar (JPG/PNG/WebP)</label>
+                        <input id="edit-story-image-file" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="handleStoryImageFile(event)" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
                     </div>
                 </div>
                 <div id="edit-story-image-preview-wrap" class="hidden flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
                     <img id="edit-story-image-preview" src="" alt="Pratinjau" class="h-16 w-24 object-cover rounded-xl border border-slate-200">
                     <div class="flex-1 min-w-0">
                         <p class="text-xs font-bold text-slate-700">Gambar ilustrasi siap digunakan</p>
-                        <p class="text-[11px] text-slate-500 truncate">Format JPG, PNG, WebP, atau hasil AI</p>
+                        <p class="text-[11px] text-slate-500 truncate">Format JPG, PNG, atau WebP</p>
                     </div>
                     <button type="button" onclick="clearStoryImage()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">Hapus</button>
                 </div>
@@ -453,7 +450,6 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button onclick="openAddStoryModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow hover:bg-indigo-700 transition">+ Tambah Cerita</button>
-                        <button id="btn-gen-all-images" onclick="generateAllStoryImages()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-fuchsia-600 to-pink-600 text-white text-xs font-bold shadow hover:opacity-95 transition">✨ Visual Semua Cerita</button>
                         <button onclick="exportResultsExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow hover:bg-emerald-700 transition">Export Nilai Excel</button>
                     </div>
                 </div>
@@ -1344,137 +1340,6 @@
                 showToast('Gagal membaca file PDF. Pastikan file tidak terkunci/rusak.', 'error');
             } finally {
                 e.target.value = '';
-            }
-        }
-
-        async function fetchNanoBananaImage(title, content, kelas) {
-            const promptText = `Ilustrasi buku cerita anak SD yang ceria, penuh warna, ramah anak, tanpa teks untuk cerita berjudul "${title}" (${kelas}). Ringkasan: ${String(content || '').slice(0, 180)}`;
-            // URL Cloudflare Worker Production Anda (API Key tersimpan aman di Cloudflare Secrets)
-            const AI_PROXY_URL = "https://literasi-ai-ngebel.riou-suiko.workers.dev";
-            if (AI_PROXY_URL) {
-                try {
-                    const proxyRes = await fetch(AI_PROXY_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ prompt: promptText })
-                    });
-                    if (proxyRes.ok) {
-                        const proxyData = await proxyRes.json();
-                        if (proxyData?.image) return { url: proxyData.image, isAi: true };
-                    } else {
-                        const errText = await proxyRes.text().catch(() => '');
-                        console.warn('Proxy AI merespons error:', proxyRes.status, errText);
-                    }
-                } catch (e) {
-                    console.warn('Proxy AI gagal dihubungi, beralih ke fallback:', e);
-                }
-            }
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
-            const payload = {
-                contents: [{ role: 'user', parts: [{ text: promptText }] }],
-                generationConfig: {
-                    responseModalities: ['IMAGE'],
-                    imageConfig: { aspectRatio: "16:9" }
-                }
-            };
-            const delays = [1000, 2000, 4000];
-            for (let attempt = 0; attempt <= delays.length; attempt++) {
-                try {
-                    const res = await fetch(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    if (res.ok) {
-                        const data = await res.json();
-                        const imgPart = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
-                        if (imgPart) {
-                            return { url: `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`, isAi: true };
-                        }
-                    } else if (res.status !== 429 && attempt === 0) {
-                        break;
-                    }
-                } catch (e) {
-                    if (attempt === delays.length) break;
-                }
-                if (attempt < delays.length) {
-                    await new Promise(r => setTimeout(r, delays[attempt]));
-                }
-            }
-            return { url: getDefaultStorySvg({ title, content, kelas }), isAi: false };
-        }
-
-        async function generateSingleStoryImage() {
-            const title = document.getElementById('edit-story-title').value.trim();
-            const content = document.getElementById('edit-story-content').value.trim();
-            const kelas = document.getElementById('edit-story-kelas').value;
-            if (!title) {
-                showToast('Isi judul cerita terlebih dahulu sebelum membuat gambar AI.', 'error');
-                return;
-            }
-            const btn = document.getElementById('btn-gen-single-image');
-            const origText = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = '⏳ Membuat visual...';
-            try {
-                const result = await fetchNanoBananaImage(title, content, kelas);
-                editorImageBase64 = result.url;
-                document.getElementById('edit-story-image-preview').src = editorImageBase64;
-                document.getElementById('edit-story-image-preview-wrap').classList.remove('hidden');
-                if (result.isAi) {
-                    showToast('Visual AI (Nano Banana) berhasil dibuat!', 'success');
-                } else {
-                    showToast('Proxy AI belum merespons, sementara memakai ikon SVG bawaan.', 'error');
-                }
-            } catch (err) {
-                showToast('Gagal membuat gambar AI. Coba lagi.', 'error');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = origText;
-            }
-        }
-        async function generateAllStoryImages() {
-            const isAll = currentUser.role === 'admin' || currentUser.kelas === 'SEMUA';
-            const targets = stories.filter(s => {
-                const inScope = isAll || normalizeKelas(s.kelas) === normalizeKelas(currentUser.kelas);
-                const needsAi = !s.image || String(s.image).startsWith('data:image/svg+xml');
-                return inScope && needsAi;
-            });
-            if (!targets.length) {
-                showToast('Semua cerita yang terlihat sudah memiliki visual AI/foto!', 'info');
-                return;
-            }
-            const btn = document.getElementById('btn-gen-all-images');
-            const origText = btn.textContent;
-            btn.disabled = true;
-            let aiCount = 0;
-            let fallbackCount = 0;
-            try {
-                for (let i = 0; i < targets.length; i++) {
-                    const s = targets[i];
-                    btn.textContent = `⏳ Visual ${i + 1}/${targets.length}...`;
-                    try {
-                        const result = await fetchNanoBananaImage(s.title, s.content, normalizeKelas(s.kelas));
-                        const idx = stories.findIndex(x => x.id === s.id);
-                        if (idx >= 0) {
-                            stories[idx].image = result.url;
-                            saveStories();
-                            syncStoryToCloud(stories[idx]);
-                            renderTeacherStories();
-                            if (result.isAi) aiCount++;
-                            else fallbackCount++;
-                        }
-                    } catch (e) {}
-                }
-                if (aiCount > 0) {
-                    showToast(`Berhasil membuat ${aiCount} visual AI Nano Banana!`, 'success');
-                } else if (fallbackCount > 0) {
-                    showToast('Proxy AI belum merespons gambar. Cek tab Logs/Settings di Cloudflare Worker.', 'error');
-                }
-            } finally {
-                btn.disabled = false;
-                btn.textContent = origText;
             }
         }
 
