@@ -473,6 +473,22 @@
 
             <!-- Panel Khusus Admin -->
             <div id="admin-panel" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="lg:col-span-2 bg-white rounded-3xl p-5 shadow-sm border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div id="admin-logo-preview" class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center text-2xl shadow overflow-hidden shrink-0">📚</div>
+                        <div>
+                            <h4 class="font-extrabold text-slate-800 text-sm">🏫 Logo Sekolah</h4>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Unggah logo sekolah (PNG/JPG/WebP/SVG). Otomatis tampil di halaman Login, Siswa, Ortu, Guru &amp; Admin.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <label class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow hover:bg-indigo-700 transition cursor-pointer">
+                            Upload Logo
+                            <input type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/*" onchange="handleSchoolLogoUpload(event)" class="hidden">
+                        </label>
+                        <button type="button" onclick="resetSchoolLogo()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200 transition">Reset Ikon</button>
+                    </div>
+                </div>
                 <div class="bg-white rounded-3xl p-5 shadow-sm border border-rose-100 space-y-3">
                     <h4 class="font-extrabold text-slate-800 text-sm">🛡️ Kelola Akun Guru</h4>
                     <div id="admin-guru-list" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
@@ -1303,28 +1319,56 @@
             }
             try {
                 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-                showToast('⏳ Membaca teks dari file PDF...', 'info');
                 const arrayBuffer = await file.arrayBuffer();
                 const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-                let extractedText = '';
-                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-                    const page = await pdf.getPage(pageNum);
+                let fullText = '';
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const page = await pdf.getPage(i);
                     const textContent = await page.getTextContent();
                     const pageText = textContent.items.map(item => item.str).join(' ');
-                    extractedText += pageText.trim() + '\n\n';
+                    fullText += pageText + '\n\n';
                 }
                 const titleInput = document.getElementById('edit-story-title');
-                if (!titleInput.value.trim()) {
+                if (titleInput && !titleInput.value.trim()) {
                     titleInput.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
                 }
-                document.getElementById('edit-story-content').value = extractedText.trim();
-                showToast(`Teks dari PDF (${pdf.numPages} halaman) berhasil dimuat!`, 'success');
+                document.getElementById('edit-story-content').value = fullText.trim();
+                showToast(`Berhasil mengekstrak teks dari ${pdf.numPages} halaman PDF!`, 'success');
             } catch (err) {
-                showToast('Gagal mengekstrak teks dari file PDF.', 'error');
+                console.error('Gagal membaca PDF:', err);
+                showToast('Gagal membaca file PDF. Pastikan file tidak terkunci/rusak.', 'error');
             } finally {
                 e.target.value = '';
             }
         }
+
+        async function fetchNanoBananaImage(title, content, kelas) {
+            const promptText = `Ilustrasi buku cerita anak SD yang ceria, penuh warna, ramah anak, tanpa teks untuk cerita berjudul "${title}" (${kelas}). Ringkasan: ${String(content || '').slice(0, 180)}`;
+            try {
+                const apiKey = "";
+                if (apiKey) {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: promptText }] }],
+                            generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
+                        })
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const imgPart = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+                        if (imgPart) {
+                            return `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('API gambar AI tidak tersedia di domain ini, menggunakan ilustrasi SVG bawaan.', e);
+            }
+            return getDefaultStorySvg({ title, content, kelas });
+        }
+
         async function generateSingleStoryImage() {
             const title = document.getElementById('edit-story-title').value.trim();
             const content = document.getElementById('edit-story-content').value.trim();
