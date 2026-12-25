@@ -1360,7 +1360,10 @@
                     });
                     if (proxyRes.ok) {
                         const proxyData = await proxyRes.json();
-                        if (proxyData?.image) return proxyData.image;
+                        if (proxyData?.image) return { url: proxyData.image, isAi: true };
+                    } else {
+                        const errText = await proxyRes.text().catch(() => '');
+                        console.warn('Proxy AI merespons error:', proxyRes.status, errText);
                     }
                 } catch (e) {
                     console.warn('Proxy AI gagal dihubungi, beralih ke fallback:', e);
@@ -1387,7 +1390,7 @@
                         const data = await res.json();
                         const imgPart = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
                         if (imgPart) {
-                            return `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
+                            return { url: `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`, isAi: true };
                         }
                     } else if (res.status !== 429 && attempt === 0) {
                         break;
@@ -1399,7 +1402,7 @@
                     await new Promise(r => setTimeout(r, delays[attempt]));
                 }
             }
-            return getDefaultStorySvg({ title, content, kelas });
+            return { url: getDefaultStorySvg({ title, content, kelas }), isAi: false };
         }
 
         async function generateSingleStoryImage() {
@@ -1415,11 +1418,15 @@
             btn.disabled = true;
             btn.textContent = '⏳ Membuat visual...';
             try {
-                const imgUrl = await fetchNanoBananaImage(title, content, kelas);
-                editorImageBase64 = imgUrl;
+                const result = await fetchNanoBananaImage(title, content, kelas);
+                editorImageBase64 = result.url;
                 document.getElementById('edit-story-image-preview').src = editorImageBase64;
                 document.getElementById('edit-story-image-preview-wrap').classList.remove('hidden');
-                showToast('Visual cerita berhasil dibuat!', 'success');
+                if (result.isAi) {
+                    showToast('Visual AI (Nano Banana) berhasil dibuat!', 'success');
+                } else {
+                    showToast('Proxy AI belum merespons, sementara memakai ikon SVG bawaan.', 'error');
+                }
             } catch (err) {
                 showToast('Gagal membuat gambar AI. Coba lagi.', 'error');
             } finally {
@@ -1429,35 +1436,41 @@
         }
         async function generateAllStoryImages() {
             const isAll = currentUser.role === 'admin' || currentUser.kelas === 'SEMUA';
-            const targets = stories.filter(s => (isAll || normalizeKelas(s.kelas) === normalizeKelas(currentUser.kelas)) && !s.image);
+            const targets = stories.filter(s => {
+                const inScope = isAll || normalizeKelas(s.kelas) === normalizeKelas(currentUser.kelas);
+                const needsAi = !s.image || String(s.image).startsWith('data:image/svg+xml');
+                return inScope && needsAi;
+            });
             if (!targets.length) {
-                showToast('Semua cerita yang terlihat sudah memiliki visual!', 'info');
+                showToast('Semua cerita yang terlihat sudah memiliki visual AI/foto!', 'info');
                 return;
             }
             const btn = document.getElementById('btn-gen-all-images');
             const origText = btn.textContent;
             btn.disabled = true;
-            let successCount = 0;
+            let aiCount = 0;
+            let fallbackCount = 0;
             try {
                 for (let i = 0; i < targets.length; i++) {
                     const s = targets[i];
                     btn.textContent = `⏳ Visual ${i + 1}/${targets.length}...`;
                     try {
-                        const imgUrl = await fetchNanoBananaImage(s.title, s.content, normalizeKelas(s.kelas));
+                        const result = await fetchNanoBananaImage(s.title, s.content, normalizeKelas(s.kelas));
                         const idx = stories.findIndex(x => x.id === s.id);
                         if (idx >= 0) {
-                            stories[idx].image = imgUrl;
+                            stories[idx].image = result.url;
                             saveStories();
                             syncStoryToCloud(stories[idx]);
                             renderTeacherStories();
-                            successCount++;
+                            if (result.isAi) aiCount++;
+                            else fallbackCount++;
                         }
                     } catch (e) {}
                 }
-                if (successCount > 0) {
-                    showToast(`Berhasil membuat visual untuk ${successCount} cerita!`, 'success');
-                } else {
-                    showToast('Belum ada visual yang berhasil dibuat. Coba lagi.', 'error');
+                if (aiCount > 0) {
+                    showToast(`Berhasil membuat ${aiCount} visual AI Nano Banana!`, 'success');
+                } else if (fallbackCount > 0) {
+                    showToast('Proxy AI belum merespons gambar. Cek tab Logs/Settings di Cloudflare Worker.', 'error');
                 }
             } finally {
                 btn.disabled = false;
