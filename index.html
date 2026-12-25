@@ -563,7 +563,8 @@
             STUDENTS: 'ngebel_students_v2',
             TEACHERS: 'ngebel_teachers_v2',
             HISTORY: 'ngebel_history_v2',
-            LOGO: 'ngebel_school_logo_v1'
+            LOGO: 'ngebel_school_logo_v1',
+            SESSION: 'ngebel_session_v1'
         };
 
         const DEFAULT_TEACHERS = [
@@ -988,7 +989,14 @@
             }
             applySchoolLogo();
         }
-        function saveStories() { localStorage.setItem(KEYS.STORIES, JSON.stringify(stories)); }
+        function saveStories() {
+            try {
+                localStorage.setItem(KEYS.STORIES, JSON.stringify(stories));
+            } catch (e) {
+                console.warn('Penyimpanan lokal penuh:', e);
+                showToast('Penyimpanan browser penuh. Gunakan gambar yang lebih kecil atau hapus cerita lama.', 'error');
+            }
+        }
         function saveStudents() { localStorage.setItem(KEYS.STUDENTS, JSON.stringify(studentsList)); }
         function saveTeachers() { localStorage.setItem(KEYS.TEACHERS, JSON.stringify(teachers)); }
         function saveHistory() { localStorage.setItem(KEYS.HISTORY, JSON.stringify(historyList)); }
@@ -1078,6 +1086,7 @@
             const nama = document.getElementById('siswa-nama').value.trim();
             const kelas = normalizeKelas(document.getElementById('siswa-kelas').value);
             currentUser = { role: 'siswa', nis, nama, kelas };
+            saveSession();
             document.getElementById('siswa-header-info').textContent = `${nama} • NIS ${nis} • ${kelas}`;
             document.getElementById('siswa-welcome-title').textContent = `Halo, ${nama}! 👋`;
             showOnlyApp('siswa-app');
@@ -1204,6 +1213,7 @@
             e.preventDefault();
             const k = normalizeKelas(document.getElementById('ortu-kelas').value);
             currentUser = { role: 'ortu', kelas: k };
+            saveSession();
             document.getElementById('ortu-header-info').textContent = `Memantau ${k}`;
             document.getElementById('ortu-kelas-badge').textContent = k;
             document.getElementById('ortu-child-result').classList.add('hidden');
@@ -1274,12 +1284,14 @@
             const p = document.getElementById('guru-password').value;
             if (u === 'admin' && p === 'admin123') {
                 currentUser = { role: 'admin', name: 'Administrator', kelas: 'SEMUA' };
+                saveSession();
                 openTeacherDashboard();
                 return;
             }
             const found = teachers.find(t => t.username === u && t.password === p);
             if (!found) { showToast('Username atau password salah.', 'error'); return; }
             currentUser = { role: 'guru', name: found.name, username: found.username, kelas: found.kelas };
+            saveSession();
             openTeacherDashboard();
         }
         function handleGuruRegister(e) {
@@ -1432,9 +1444,31 @@
             if (!file) return;
             const reader = new FileReader();
             reader.onload = ev => {
-                editorImageBase64 = ev.target.result;
-                document.getElementById('edit-story-image-preview').src = editorImageBase64;
-                document.getElementById('edit-story-image-preview-wrap').classList.remove('hidden');
+                const img = new Image();
+                img.onload = () => {
+                    // Kompres & perkecil ukuran gambar otomatis agar ringan untuk localStorage & Firestore
+                    const maxWidth = 800;
+                    const scale = Math.min(1, maxWidth / img.width);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round(img.width * scale);
+                    canvas.height = Math.round(img.height * scale);
+                    const ctx = canvas.getContext('2d');
+                    // Isi latar putih agar gambar PNG transparan tidak menjadi hitam saat dikompres ke JPEG
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    editorImageBase64 = canvas.toDataURL('image/jpeg', 0.72);
+                    document.getElementById('edit-story-image-preview').src = editorImageBase64;
+                    document.getElementById('edit-story-image-preview-wrap').classList.remove('hidden');
+                    showToast('Gambar berhasil dioptimalkan & siap disimpan!', 'success');
+                };
+                img.onerror = () => {
+                    editorImageBase64 = ev.target.result;
+                    document.getElementById('edit-story-image-preview').src = editorImageBase64;
+                    document.getElementById('edit-story-image-preview-wrap').classList.remove('hidden');
+                };
+                img.src = ev.target.result;
             };
             reader.readAsDataURL(file);
         }
@@ -1764,10 +1798,14 @@
             showToast('Nilai kuis dihapus.', 'info');
         }
         function resetAllQuizResults() {
+            const oldIds = historyList.map(h => h.id).filter(Boolean);
             historyList = [];
             saveHistory();
+            if (db && oldIds.length) {
+                oldIds.forEach(id => db.collection('history').doc(id).delete().catch(() => {}));
+            }
             renderTeacherResults();
-            showToast('Seluruh nilai kuis siswa telah direset.', 'info');
+            showToast('Seluruh nilai kuis siswa telah direset (lokal & Cloud).', 'info');
         }
 
         // ==================== NAVIGASI UI & TAB LOGIN ====================
@@ -1819,12 +1857,50 @@
         function logout() {
             currentUser = null;
             currentStory = null;
+            clearSession();
             showOnlyApp('login-view');
             switchLoginTab('siswa');
         }
 
+        function saveSession() {
+            try {
+                if (currentUser) localStorage.setItem(KEYS.SESSION, JSON.stringify(currentUser));
+            } catch (e) {}
+        }
+        function clearSession() {
+            try {
+                localStorage.removeItem(KEYS.SESSION);
+            } catch (e) {}
+        }
+        function restoreSession() {
+            try {
+                const raw = localStorage.getItem(KEYS.SESSION);
+                if (!raw) return;
+                const saved = JSON.parse(raw);
+                if (!saved || !saved.role) return;
+                currentUser = saved;
+                if (currentUser.role === 'siswa') {
+                    document.getElementById('siswa-header-info').textContent = `${currentUser.nama} • NIS ${currentUser.nis} • ${currentUser.kelas}`;
+                    document.getElementById('siswa-welcome-title').textContent = `Halo, ${currentUser.nama}! 👋`;
+                    showOnlyApp('siswa-app');
+                    showSiswaHome();
+                } else if (currentUser.role === 'ortu') {
+                    document.getElementById('ortu-header-info').textContent = `Memantau ${currentUser.kelas}`;
+                    document.getElementById('ortu-kelas-badge').textContent = currentUser.kelas;
+                    document.getElementById('ortu-child-result').classList.add('hidden');
+                    showOnlyApp('ortu-app');
+                    renderOrtuRank(currentUser.kelas);
+                } else if (currentUser.role === 'guru' || currentUser.role === 'admin') {
+                    openTeacherDashboard();
+                }
+            } catch (e) {
+                clearSession();
+            }
+        }
+
         // ==================== INIT ====================
         loadAllData();
+        restoreSession();
         loadFromCloudSafe();
     </script>
 </body>
