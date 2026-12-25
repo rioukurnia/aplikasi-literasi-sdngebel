@@ -132,9 +132,15 @@
 
                 <!-- Daftar Soal Dinamis -->
                 <div class="pt-3 border-t border-slate-200 space-y-3">
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <h4 class="text-sm font-extrabold text-slate-800">Daftar Soal Pilihan Ganda (A–D)</h4>
-                        <button type="button" onclick="addQuestionField()" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition">+ Tambah Soal</button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="px-3 py-2 rounded-xl bg-sky-50 text-sky-700 text-xs font-bold hover:bg-sky-100 transition cursor-pointer border border-sky-200/70">
+                                📊 Pakai File Excel Soal
+                                <input type="file" accept=".xlsx,.xls" onchange="handleImportStoryToModalExcel(event)" class="hidden">
+                            </label>
+                            <button type="button" onclick="addQuestionField()" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition">+ Tambah Soal</button>
+                        </div>
                     </div>
                     <div id="questions-fields-container" class="space-y-4"></div>
                 </div>
@@ -1119,17 +1125,6 @@
             showToast('Password berhasil direset!', 'success');
             showGuruSubForm('login');
         }
-        function handleAdminLogin(e) {
-            e.preventDefault();
-            const u = document.getElementById('admin-username').value.trim();
-            const p = document.getElementById('admin-password').value;
-            if (u === 'admin' && p === 'admin123') {
-                currentUser = { role: 'admin', name: 'Administrator', kelas: 'SEMUA' };
-                openTeacherDashboard();
-            } else {
-                showToast('Username atau password admin salah.', 'error');
-            }
-        }
 
         // ==================== DASHBOARD GURU & ADMIN ====================
         function openTeacherDashboard() {
@@ -1282,16 +1277,19 @@
                         return;
                     }
                     const first = rows[0];
-                    if (first.Judul) document.getElementById('edit-story-title').value = String(first.Judul).trim();
+                    const titleEl = document.getElementById('edit-story-title');
+                    const contentEl = document.getElementById('edit-story-content');
+                    if (first.Judul && !titleEl.value.trim()) titleEl.value = String(first.Judul).trim();
                     if (first.Kelas) document.getElementById('edit-story-kelas').value = normalizeKelas(first.Kelas);
                     if (first.Level) document.getElementById('edit-story-level').value = String(first.Level).trim();
-                    if (first.Isi_Bacaan) document.getElementById('edit-story-content').value = String(first.Isi_Bacaan).trim();
+                    if (first.Isi_Bacaan && !contentEl.value.trim()) contentEl.value = String(first.Isi_Bacaan).trim();
 
                     const letterIdx = { A: 0, B: 1, C: 2, D: 3 };
                     const container = document.getElementById('questions-fields-container');
                     const qRows = rows.filter(r => r.Pertanyaan);
                     if (qRows.length > 0) {
-                        container.innerHTML = '';
+                        const existingTexts = Array.from(container.querySelectorAll('.q-text')).map(el => el.value.trim()).filter(Boolean);
+                        if (existingTexts.length === 0) container.innerHTML = '';
                         qRows.forEach(r => {
                             addQuestionField({
                                 q: String(r.Pertanyaan || ''),
@@ -1300,7 +1298,7 @@
                             });
                         });
                     }
-                    showToast(`Berhasil memuat bacaan & ${qRows.length} soal dari Excel!`, 'success');
+                    showToast(`Berhasil menggunakan file Excel (${qRows.length} soal dimuat)!`, 'success');
                 } catch (err) {
                     showToast('Gagal membaca file Excel. Pastikan format sesuai template.', 'error');
                 }
@@ -1332,8 +1330,15 @@
                 if (titleInput && !titleInput.value.trim()) {
                     titleInput.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
                 }
-                document.getElementById('edit-story-content').value = fullText.trim();
-                showToast(`Berhasil mengekstrak teks dari ${pdf.numPages} halaman PDF!`, 'success');
+                const contentEl = document.getElementById('edit-story-content');
+                const extracted = fullText.trim();
+                if (contentEl.value.trim()) {
+                    contentEl.value = contentEl.value.trim() + '\n\n' + extracted;
+                    showToast(`Teks dari ${pdf.numPages} halaman PDF ditambahkan ke bacaan!`, 'success');
+                } else {
+                    contentEl.value = extracted;
+                    showToast(`Berhasil mengekstrak teks dari ${pdf.numPages} halaman PDF!`, 'success');
+                }
             } catch (err) {
                 console.error('Gagal membaca PDF:', err);
                 showToast('Gagal membaca file PDF. Pastikan file tidak terkunci/rusak.', 'error');
@@ -1344,16 +1349,22 @@
 
         async function fetchNanoBananaImage(title, content, kelas) {
             const promptText = `Ilustrasi buku cerita anak SD yang ceria, penuh warna, ramah anak, tanpa teks untuk cerita berjudul "${title}" (${kelas}). Ringkasan: ${String(content || '').slice(0, 180)}`;
-            try {
-                const apiKey = "";
-                if (apiKey) {
-                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent?key=${apiKey}`, {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: promptText }] }],
+                generationConfig: {
+                    responseModalities: ['IMAGE'],
+                    imageConfig: { aspectRatio: "16:9" }
+                }
+            };
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const res = await fetch(apiUrl, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: promptText }] }],
-                            generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
-                        })
+                        body: JSON.stringify(payload)
                     });
                     if (res.ok) {
                         const data = await res.json();
@@ -1361,10 +1372,15 @@
                         if (imgPart) {
                             return `data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`;
                         }
+                    } else if (res.status !== 429 && attempt === 0) {
+                        break;
                     }
+                } catch (e) {
+                    if (attempt === delays.length) break;
                 }
-            } catch (e) {
-                console.warn('API gambar AI tidak tersedia di domain ini, menggunakan ilustrasi SVG bawaan.', e);
+                if (attempt < delays.length) {
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
             }
             return getDefaultStorySvg({ title, content, kelas });
         }
