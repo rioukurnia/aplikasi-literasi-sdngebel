@@ -1383,6 +1383,8 @@
                     schoolLogo = logoDoc.data().image;
                     saveLocalBig(KEYS.LOGO, schoolLogo);
                     applySchoolLogo();
+                } else if (logoDoc && !logoDoc.exists && !schoolLogo) {
+                    console.info('Dokumen settings/school_logo belum ada di Firestore.');
                 }
                 if (appDoc && appDoc.exists && appDoc.data()) {
                     appearance = { ...appearance, ...appDoc.data() };
@@ -1395,13 +1397,16 @@
                         schoolLogo = doc.data().image;
                         saveLocalBig(KEYS.LOGO, schoolLogo);
                         applySchoolLogo();
-                    } else if (!doc.exists) {
+                    } else if (!doc.exists && !doc.metadata?.fromCache) {
+                        // Hanya reset jika server Firestore benar-benar mengonfirmasi dokumen sudah dihapus
                         schoolLogo = '';
                         localStorage.removeItem(KEYS.LOGO);
                         idbSet(KEYS.LOGO, '');
                         applySchoolLogo();
                     }
-                }, () => {});
+                }, (err) => {
+                    console.warn('Gagal listen logo dari Cloud:', err);
+                });
                 db.collection('settings').doc('appearance').onSnapshot(doc => {
                     if (doc.exists && doc.data()) {
                         appearance = { ...appearance, ...doc.data() };
