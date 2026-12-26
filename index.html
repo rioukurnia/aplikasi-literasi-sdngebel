@@ -566,6 +566,7 @@
                         <div class="space-y-2">
                             <label for="admin-bgm-select" class="block text-xs font-bold text-slate-600">🎵 Lagu Backsound</label>
                             <select id="admin-bgm-select" onchange="handleBgmTrackChange(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="default_mp3">Minimal Piano (Default MP3)</option>
                                 <option value="suikoden">Suikoden II – A Bustling Town (Ocarina)</option>
                                 <option value="zelda">Legend of Zelda – Lullaby (Ocarina)</option>
                                 <option value="ambient">Ambient Tenang (Lembut)</option>
@@ -876,7 +877,7 @@
         let teachers = [...DEFAULT_TEACHERS];
         let historyList = [];
         let schoolLogo = '';
-        let appearance = { bgImage: '', font: "'Inter', sans-serif", theme: 'default', bgmTrack: 'suikoden', sfxEnabled: 'on', customAudioName: '' };
+        let appearance = { bgImage: '', font: "'Inter', sans-serif", theme: 'default', bgmTrack: 'default_mp3', sfxEnabled: 'on', customAudioName: '' };
         let currentUser = null;
         let currentStory = null;
         let currentQIndex = 0;
@@ -1037,7 +1038,7 @@
                     : 'Menggunakan warna latar tema.';
             }
             const bgmSel = document.getElementById('admin-bgm-select');
-            if (bgmSel) bgmSel.value = appearance.bgmTrack || 'suikoden';
+            if (bgmSel) bgmSel.value = appearance.bgmTrack || 'default_mp3';
             const sfxSel = document.getElementById('admin-sfx-select');
             if (sfxSel) sfxSel.value = appearance.sfxEnabled || 'on';
             const audioStatus = document.getElementById('admin-audio-status');
@@ -1162,31 +1163,32 @@
                 stopBgm();
                 return;
             }
-            if (appearance.bgmTrack === 'custom' || (await idbGet('custom_audio_m4a'))) {
-                const dataUrl = await idbGet('custom_audio_m4a');
-                if (!dataUrl) {
-                    if (!isAuto) showToast('Audio kustom belum ada di HP ini, memutar musik bawaan.', 'info');
-                } else {
-                    try {
-                        stopBgm();
-                        customAudioEl = new Audio(dataUrl);
-                        customAudioEl.loop = true;
-                        customAudioEl.volume = bgmVolume / 100;
-                        await customAudioEl.play();
-                        bgmPlaying = true;
-                        updateBgmButton();
-                        return;
-                    } catch (err) {
-                        bgmPlaying = false;
-                        updateBgmButton();
-                        if (isAuto) {
-                            armAutoPlayOnFirstInteraction();
-                        } else {
-                            console.warn('Gagal memutar audio kustom di HP:', err);
-                            showToast('Audio kustom diblokir browser HP. Ketuk tombol musik lagi.', 'error');
-                        }
-                        return;
+            const defaultMp3Url = './farran_ez-minimal-piano-underscore-456148.mp3';
+            const customDataUrl = await idbGet('custom_audio_m4a');
+
+            if (appearance.bgmTrack === 'default_mp3' || appearance.bgmTrack === 'custom' || customDataUrl) {
+                const audioSrc = (appearance.bgmTrack === 'custom' && customDataUrl)
+                    ? customDataUrl
+                    : defaultMp3Url;
+                try {
+                    stopBgm();
+                    customAudioEl = new Audio(audioSrc);
+                    customAudioEl.loop = true;
+                    customAudioEl.volume = bgmVolume / 100;
+                    await customAudioEl.play();
+                    bgmPlaying = true;
+                    updateBgmButton();
+                    return;
+                } catch (err) {
+                    bgmPlaying = false;
+                    updateBgmButton();
+                    if (isAuto) {
+                        armAutoPlayOnFirstInteraction();
+                    } else {
+                        console.warn('Gagal memutar MP3 default, beralih ke Tone.js:', err);
+                        showToast('File MP3 tidak ditemukan/diblokir, memutar musik bawaan.', 'info');
                     }
+                    if (isAuto) return;
                 }
             }
             if (typeof Tone === 'undefined') {
@@ -1329,7 +1331,7 @@
             showToast('Tema warna berhasil diperbarui!', 'success');
         }
         function resetAppearance() {
-            appearance = { bgImage: '', font: "'Inter', sans-serif", theme: 'default', bgmTrack: 'suikoden', sfxEnabled: 'on', customAudioName: '' };
+            appearance = { bgImage: '', font: "'Inter', sans-serif", theme: 'default', bgmTrack: 'default_mp3', sfxEnabled: 'on', customAudioName: '' };
             stopBgm();
             saveAppearance();
             applyAppearance();
