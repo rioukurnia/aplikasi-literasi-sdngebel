@@ -960,18 +960,29 @@
                     }
                     schoolLogo = compressed;
                     saveLocalBig(KEYS.LOGO, schoolLogo);
-                    if (db) {
-                        db.collection('settings').doc('school_logo').set({ image: schoolLogo, updatedAt: Date.now() }).catch(() => {});
-                    }
                     applySchoolLogo();
-                    showToast('Logo sekolah berhasil diperbarui & siap di HP!', 'success');
+                    if (db) {
+                        db.collection('settings').doc('school_logo').set({ image: schoolLogo, updatedAt: Date.now() })
+                            .then(() => showToast('Logo tersimpan di Cloud & langsung aktif di semua HP!', 'success'))
+                            .catch((err) => {
+                                console.warn('Gagal upload logo ke Cloud:', err);
+                                showToast('Logo gagal dikirim ke Cloud. Cek koneksi/Rules Firebase.', 'error');
+                            });
+                    } else {
+                        showToast('Logo sekolah berhasil diperbarui (mode lokal)!', 'success');
+                    }
                 };
                 img.onerror = () => {
                     schoolLogo = ev.target.result;
                     saveLocalBig(KEYS.LOGO, schoolLogo);
-                    if (db) db.collection('settings').doc('school_logo').set({ image: schoolLogo, updatedAt: Date.now() }).catch(() => {});
                     applySchoolLogo();
-                    showToast('Logo sekolah berhasil diperbarui!', 'success');
+                    if (db) {
+                        db.collection('settings').doc('school_logo').set({ image: schoolLogo, updatedAt: Date.now() })
+                            .then(() => showToast('Logo tersimpan di Cloud & langsung aktif di semua HP!', 'success'))
+                            .catch(() => showToast('Logo gagal dikirim ke Cloud.', 'error'));
+                    } else {
+                        showToast('Logo sekolah berhasil diperbarui!', 'success');
+                    }
                 };
                 img.src = ev.target.result;
             };
@@ -1378,6 +1389,26 @@
                     saveLocalBig(KEYS.APPEARANCE, appearance);
                     applyAppearance();
                 }
+                // Listener real-time agar perubahan logo & tampilan langsung muncul di semua HP
+                db.collection('settings').doc('school_logo').onSnapshot(doc => {
+                    if (doc.exists && doc.data()?.image) {
+                        schoolLogo = doc.data().image;
+                        saveLocalBig(KEYS.LOGO, schoolLogo);
+                        applySchoolLogo();
+                    } else if (!doc.exists) {
+                        schoolLogo = '';
+                        localStorage.removeItem(KEYS.LOGO);
+                        idbSet(KEYS.LOGO, '');
+                        applySchoolLogo();
+                    }
+                }, () => {});
+                db.collection('settings').doc('appearance').onSnapshot(doc => {
+                    if (doc.exists && doc.data()) {
+                        appearance = { ...appearance, ...doc.data() };
+                        saveLocalBig(KEYS.APPEARANCE, appearance);
+                        applyAppearance();
+                    }
+                }, () => {});
                 if (currentUser) {
                     if (currentUser.role === 'siswa') showSiswaHome();
                     else if (currentUser.role === 'guru' || currentUser.role === 'admin') {
