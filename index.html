@@ -1064,13 +1064,13 @@
         let autoPlayArmed = false;
 
         function armAutoPlayOnFirstInteraction() {
-            if (autoPlayArmed || bgmPlaying || appearance.bgmTrack !== 'custom') return;
+            if (autoPlayArmed || bgmPlaying || appearance.bgmTrack === 'off') return;
             autoPlayArmed = true;
             const unlock = () => {
                 autoPlayArmed = false;
                 document.removeEventListener('pointerdown', unlock);
                 document.removeEventListener('keydown', unlock);
-                if (!bgmPlaying && appearance.bgmTrack === 'custom') {
+                if (!bgmPlaying && appearance.bgmTrack !== 'off') {
                     startBgm(true);
                 }
             };
@@ -1162,7 +1162,7 @@
                 stopBgm();
                 return;
             }
-            if (appearance.bgmTrack === 'custom') {
+            if (appearance.bgmTrack === 'custom' || (await idbGet('custom_audio_m4a'))) {
                 const dataUrl = await idbGet('custom_audio_m4a');
                 if (!dataUrl) {
                     if (!isAuto) showToast('Audio kustom belum ada di HP ini, memutar musik bawaan.', 'info');
@@ -2357,7 +2357,7 @@
                     schoolLogo = idbLogo;
                     applySchoolLogo();
                 }
-                if (appearance.bgmTrack === 'custom' && appearance.customAudioName) {
+                if (appearance.bgmTrack !== 'off') {
                     startBgm(true);
                 }
                 if (currentUser?.role === 'siswa') showSiswaHome();
