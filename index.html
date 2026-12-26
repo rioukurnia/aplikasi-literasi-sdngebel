@@ -932,11 +932,48 @@
             if (!file) return;
             const reader = new FileReader();
             reader.onload = ev => {
-                schoolLogo = ev.target.result;
-                try { localStorage.setItem(KEYS.LOGO, schoolLogo); } catch (err) {}
-                if (db) db.collection('settings').doc('school_logo').set({ image: schoolLogo }).catch(() => {});
-                applySchoolLogo();
-                showToast('Logo sekolah berhasil diperbarui!', 'success');
+                // SVG langsung disimpan tanpa canvas
+                if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+                    schoolLogo = ev.target.result;
+                    saveLocalBig(KEYS.LOGO, schoolLogo);
+                    if (db) db.collection('settings').doc('school_logo').set({ image: schoolLogo, updatedAt: Date.now() }).catch(() => {});
+                    applySchoolLogo();
+                    showToast('Logo sekolah berhasil diperbarui!', 'success');
+                    return;
+                }
+                // Kompres gambar logo (PNG/JPG/WebP) agar ringan & cepat sinkron ke semua HP
+                const img = new Image();
+                img.onload = () => {
+                    const maxSize = 256;
+                    const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(img.width * scale));
+                    canvas.height = Math.max(1, Math.round(img.height * scale));
+                    const ctx = canvas.getContext('2d');
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                    let compressed = canvas.toDataURL('image/png');
+                    if (compressed.length > 180000) {
+                        compressed = canvas.toDataURL('image/webp', 0.85);
+                    }
+                    schoolLogo = compressed;
+                    saveLocalBig(KEYS.LOGO, schoolLogo);
+                    if (db) {
+                        db.collection('settings').doc('school_logo').set({ image: schoolLogo, updatedAt: Date.now() }).catch(() => {});
+                    }
+                    applySchoolLogo();
+                    showToast('Logo sekolah berhasil diperbarui & siap di HP!', 'success');
+                };
+                img.onerror = () => {
+                    schoolLogo = ev.target.result;
+                    saveLocalBig(KEYS.LOGO, schoolLogo);
+                    if (db) db.collection('settings').doc('school_logo').set({ image: schoolLogo, updatedAt: Date.now() }).catch(() => {});
+                    applySchoolLogo();
+                    showToast('Logo sekolah berhasil diperbarui!', 'success');
+                };
+                img.src = ev.target.result;
             };
             reader.readAsDataURL(file);
             e.target.value = '';
@@ -945,6 +982,7 @@
         function resetSchoolLogo() {
             schoolLogo = '';
             localStorage.removeItem(KEYS.LOGO);
+            idbSet(KEYS.LOGO, '');
             if (db) db.collection('settings').doc('school_logo').delete().catch(() => {});
             applySchoolLogo();
             showToast('Logo sekolah dikembalikan ke ikon default.', 'info');
@@ -1332,7 +1370,7 @@
                 }
                 if (logoDoc && logoDoc.exists && logoDoc.data()?.image) {
                     schoolLogo = logoDoc.data().image;
-                    localStorage.setItem(KEYS.LOGO, schoolLogo);
+                    saveLocalBig(KEYS.LOGO, schoolLogo);
                     applySchoolLogo();
                 }
                 if (appDoc && appDoc.exists && appDoc.data()) {
@@ -2191,9 +2229,10 @@
         restoreSession();
         (async () => {
             try {
-                const [idbStories, idbApp] = await Promise.all([
+                const [idbStories, idbApp, idbLogo] = await Promise.all([
                     idbGet(KEYS.STORIES),
-                    idbGet(KEYS.APPEARANCE)
+                    idbGet(KEYS.APPEARANCE),
+                    idbGet(KEYS.LOGO)
                 ]);
                 if (Array.isArray(idbStories) && idbStories.length > 0) {
                     const idbMap = new Map();
@@ -2210,6 +2249,10 @@
                 if (idbApp && typeof idbApp === 'object') {
                     appearance = { ...appearance, ...idbApp };
                     applyAppearance();
+                }
+                if (typeof idbLogo === 'string' && idbLogo) {
+                    schoolLogo = idbLogo;
+                    applySchoolLogo();
                 }
                 if (currentUser?.role === 'siswa') showSiswaHome();
                 else if (currentUser?.role === 'guru' || currentUser?.role === 'admin') renderTeacherStories();
