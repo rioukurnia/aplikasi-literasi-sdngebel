@@ -939,7 +939,6 @@
             if (!file) return;
             const reader = new FileReader();
             reader.onload = ev => {
-                // SVG langsung disimpan tanpa canvas
                 if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
                     schoolLogo = ev.target.result;
                     saveLocalBig(KEYS.LOGO, schoolLogo);
@@ -948,7 +947,6 @@
                     showToast('Logo sekolah berhasil diperbarui!', 'success');
                     return;
                 }
-                // Kompres gambar logo (PNG/JPG/WebP) agar ringan & cepat sinkron ke semua HP
                 const img = new Image();
                 img.onload = () => {
                     const maxSize = 256;
@@ -1063,21 +1061,34 @@
         let clickSynth = null;
         let customAudioEl = null;
         let bgmVolume = Number(localStorage.getItem('ngebel_bgm_volume') ?? 35);
+        let autoPlayArmed = false;
+
+        function armAutoPlayOnFirstInteraction() {
+            if (autoPlayArmed || bgmPlaying || appearance.bgmTrack !== 'custom') return;
+            autoPlayArmed = true;
+            const unlock = () => {
+                autoPlayArmed = false;
+                document.removeEventListener('pointerdown', unlock);
+                document.removeEventListener('keydown', unlock);
+                if (!bgmPlaying && appearance.bgmTrack === 'custom') {
+                    startBgm(true);
+                }
+            };
+            document.addEventListener('pointerdown', unlock, { once: true });
+            document.addEventListener('keydown', unlock, { once: true });
+        }
 
         function applyBgmVolume(val) {
             const v = Math.max(0, Math.min(100, Number(val)));
             bgmVolume = v;
             try { localStorage.setItem('ngebel_bgm_volume', String(v)); } catch (_) {}
 
-            // Update audio kustom (.m4a)
             if (customAudioEl) {
                 customAudioEl.volume = v / 100;
             }
-            // Update Tone.js (dB scale lembut)
             if (ocarinaSynth) {
                 ocarinaSynth.volume.value = v === 0 ? -Infinity : (-36 + (v / 100) * 26);
             }
-            // Update tampilan slider & ikon
             const slider = document.getElementById('bgm-volume-slider');
             if (slider) slider.value = v;
             const txt = document.getElementById('bgm-vol-text');
@@ -1146,7 +1157,7 @@
             updateBgmButton();
         }
 
-        async function startBgm() {
+        async function startBgm(isAuto = false) {
             if (appearance.bgmTrack === 'off') {
                 stopBgm();
                 return;
@@ -1154,20 +1165,42 @@
             if (appearance.bgmTrack === 'custom') {
                 const dataUrl = await idbGet('custom_audio_m4a');
                 if (!dataUrl) {
-                    showToast('Belum ada file .m4a yang diupload Admin.', 'error');
-                    return;
+                    if (!isAuto) showToast('Audio kustom belum ada di HP ini, memutar musik bawaan.', 'info');
+                } else {
+                    try {
+                        stopBgm();
+                        customAudioEl = new Audio(dataUrl);
+                        customAudioEl.loop = true;
+                        customAudioEl.volume = bgmVolume / 100;
+                        await customAudioEl.play();
+                        bgmPlaying = true;
+                        updateBgmButton();
+                        return;
+                    } catch (err) {
+                        bgmPlaying = false;
+                        updateBgmButton();
+                        if (isAuto) {
+                            armAutoPlayOnFirstInteraction();
+                        } else {
+                            console.warn('Gagal memutar audio kustom di HP:', err);
+                            showToast('Audio kustom diblokir browser HP. Ketuk tombol musik lagi.', 'error');
+                        }
+                        return;
+                    }
                 }
-                stopBgm();
-                customAudioEl = new Audio(dataUrl);
-                customAudioEl.loop = true;
-                customAudioEl.volume = bgmVolume / 100;
-                await customAudioEl.play().catch(() => {});
-                bgmPlaying = true;
-                updateBgmButton();
+            }
+            if (typeof Tone === 'undefined') {
+                if (!isAuto) showToast('Pemutar musik belum siap, pastikan internet aktif.', 'error');
                 return;
             }
-            if (typeof Tone === 'undefined') return;
-            await Tone.start();
+            try {
+                await Tone.start();
+                if (Tone.context && Tone.context.state !== 'running') {
+                    await Tone.context.resume();
+                }
+            } catch (err) {
+                console.warn('Tone.start() gagal di HP:', err);
+            }
             ensureToneInstruments();
             stopBgm();
             const melodies = {
@@ -1216,7 +1249,8 @@
                 appearance.bgmTrack = 'custom';
                 saveAppearance();
                 applyAppearance();
-                showToast(`Audio "${file.name}" berhasil disimpan!`, 'success');
+                await startBgm(false);
+                showToast(`Audio "${file.name}" berhasil disimpan & diputar!`, 'success');
             };
             reader.readAsDataURL(file);
             e.target.value = '';
@@ -1422,14 +1456,12 @@
                     saveLocalBig(KEYS.APPEARANCE, appearance);
                     applyAppearance();
                 }
-                // Listener real-time agar perubahan logo & tampilan langsung muncul di semua HP
                 db.collection('settings').doc('school_logo').onSnapshot(doc => {
                     if (doc.exists && doc.data()?.image) {
                         schoolLogo = doc.data().image;
                         saveLocalBig(KEYS.LOGO, schoolLogo);
                         applySchoolLogo();
                     } else if (!doc.exists && !doc.metadata?.fromCache) {
-                        // Hanya reset jika server Firestore benar-benar mengonfirmasi dokumen sudah dihapus
                         schoolLogo = '';
                         localStorage.removeItem(KEYS.LOGO);
                         idbSet(KEYS.LOGO, '');
@@ -2324,6 +2356,9 @@
                 if (typeof idbLogo === 'string' && idbLogo) {
                     schoolLogo = idbLogo;
                     applySchoolLogo();
+                }
+                if (appearance.bgmTrack === 'custom' && appearance.customAudioName) {
+                    startBgm(true);
                 }
                 if (currentUser?.role === 'siswa') showSiswaHome();
                 else if (currentUser?.role === 'guru' || currentUser?.role === 'admin') renderTeacherStories();
