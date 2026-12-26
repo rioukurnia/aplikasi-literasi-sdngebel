@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
     <!-- SheetJS (XLSX) untuk membaca & menulis file Excel -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Tone.js untuk Backsound Ocarina & Efek Klik Tombol -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <!-- PDF.js untuk mengekstrak teks dari file PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <!-- Firebase Compat SDK -->
@@ -43,6 +45,19 @@
     <div id="cloud-status-badge" class="fixed bottom-4 left-4 z-[9998] px-3 py-1.5 rounded-full text-[11px] font-bold shadow-md bg-slate-800/85 text-white backdrop-blur-sm flex items-center gap-1.5 transition-all">
         <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
         <span id="cloud-status-text">Menyambung Cloud...</span>
+    </div>
+
+    <!-- ==================== TOMBOL KONTROL MUSIK & VOLUME MINIMALIS ==================== -->
+    <div id="bgm-control-bar" class="fixed bottom-4 right-4 z-[9998] flex items-center gap-2 px-3 py-1.5 rounded-full shadow-md bg-white/90 backdrop-blur-sm border border-slate-200 transition-all">
+        <button id="btn-bgm-toggle" type="button" onclick="toggleBgm()" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1 transition-all">
+            <span>🎵</span>
+            <span id="bgm-status-text">Musik: Mati</span>
+        </button>
+        <div class="flex items-center gap-1.5 pl-1 border-l border-slate-200">
+            <span id="bgm-vol-icon" class="text-[11px] text-slate-500">🔊</span>
+            <input id="bgm-volume-slider" type="range" min="0" max="100" value="35" oninput="handleBgmVolumeChange(this.value)" aria-label="Volume Musik" class="w-16 sm:w-20 h-1 accent-indigo-600 cursor-pointer">
+            <span id="bgm-vol-text" class="text-[10px] font-bold text-slate-500 w-7 text-right">35%</span>
+        </div>
     </div>
 
     <!-- ==================== MODAL LIHAT BACAAN ==================== -->
@@ -539,6 +554,38 @@
                             </select>
                         </div>
                     </div>
+                    <!-- Pengaturan Musik & Efek Suara (Tone.js / Upload .m4a) -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-slate-100">
+                        <div class="space-y-2">
+                            <label for="admin-bgm-select" class="block text-xs font-bold text-slate-600">🎵 Lagu Backsound</label>
+                            <select id="admin-bgm-select" onchange="handleBgmTrackChange(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="suikoden">Suikoden II – A Bustling Town (Ocarina)</option>
+                                <option value="zelda">Legend of Zelda – Lullaby (Ocarina)</option>
+                                <option value="ambient">Ambient Tenang (Lembut)</option>
+                                <option value="custom">Audio Kustom (Upload .m4a)</option>
+                                <option value="off">Nonaktifkan Musik</option>
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label for="admin-sfx-select" class="block text-xs font-bold text-slate-600">🔊 Efek Klik Tombol</label>
+                            <select id="admin-sfx-select" onchange="handleSfxToggleChange(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="on">Aktif (Lembut)</option>
+                                <option value="off">Mati</option>
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-xs font-bold text-slate-600">🎧 Upload Audio Kustom (.m4a)</label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <label class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow hover:bg-indigo-700 transition cursor-pointer">
+                                    Upload .m4a
+                                    <input type="file" accept=".m4a,.mp3,.ogg,audio/*" onchange="handleCustomAudioUpload(event)" class="hidden">
+                                </label>
+                                <button type="button" onclick="toggleBgm()" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition">Tes ▶</button>
+                                <button type="button" onclick="resetCustomAudio()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 transition">Hapus</button>
+                            </div>
+                            <p id="admin-audio-status" class="text-[11px] text-slate-400">Belum ada audio kustom.</p>
+                        </div>
+                    </div>
                 </div>
                 <div class="bg-white rounded-3xl p-5 shadow-sm border border-indigo-100 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -822,7 +869,7 @@
         let teachers = [...DEFAULT_TEACHERS];
         let historyList = [];
         let schoolLogo = '';
-        let appearance = { bgImage: '', font: "'Inter', sans-serif", theme: 'default' };
+        let appearance = { bgImage: '', font: "'Inter', sans-serif", theme: 'default', bgmTrack: 'suikoden', sfxEnabled: 'on', customAudioName: '' };
         let currentUser = null;
         let currentStory = null;
         let currentQIndex = 0;
@@ -935,6 +982,16 @@
                     ? 'Background kustom aktif (opacity 30%).'
                     : 'Menggunakan warna latar tema.';
             }
+            const bgmSel = document.getElementById('admin-bgm-select');
+            if (bgmSel) bgmSel.value = appearance.bgmTrack || 'suikoden';
+            const sfxSel = document.getElementById('admin-sfx-select');
+            if (sfxSel) sfxSel.value = appearance.sfxEnabled || 'on';
+            const audioStatus = document.getElementById('admin-audio-status');
+            if (audioStatus) {
+                audioStatus.textContent = appearance.customAudioName
+                    ? `Tersimpan: ${appearance.customAudioName}`
+                    : 'Belum ada audio kustom.';
+            }
         }
         function saveAppearance() {
             saveLocalBig(KEYS.APPEARANCE, appearance);
@@ -942,6 +999,172 @@
                 db.collection('settings').doc('appearance').set(appearance).catch(() => {});
             }
         }
+
+        // ==================== SISTEM AUDIO TUNGGAL (TONE.JS + .M4A) ====================
+        let bgmPlaying = false;
+        let bgmLoop = null;
+        let ocarinaSynth = null;
+        let clickSynth = null;
+        let customAudioEl = null;
+        let bgmVolume = Number(localStorage.getItem('ngebel_bgm_volume') ?? 35);
+
+        function applyBgmVolume(val) {
+            const v = Math.max(0, Math.min(100, Number(val)));
+            bgmVolume = v;
+            try { localStorage.setItem('ngebel_bgm_volume', String(v)); } catch (_) {}
+
+            // Update audio kustom (.m4a)
+            if (customAudioEl) {
+                customAudioEl.volume = v / 100;
+            }
+            // Update Tone.js (dB scale lembut)
+            if (ocarinaSynth) {
+                ocarinaSynth.volume.value = v === 0 ? -Infinity : (-36 + (v / 100) * 26);
+            }
+            // Update tampilan slider & ikon
+            const slider = document.getElementById('bgm-volume-slider');
+            if (slider) slider.value = v;
+            const txt = document.getElementById('bgm-vol-text');
+            if (txt) txt.textContent = `${v}%`;
+            const icon = document.getElementById('bgm-vol-icon');
+            if (icon) icon.textContent = v === 0 ? '🔇' : v < 40 ? '🔉' : '🔊';
+        }
+
+        function handleBgmVolumeChange(val) {
+            applyBgmVolume(val);
+        }
+
+        function ensureToneInstruments() {
+            if (typeof Tone === 'undefined') return;
+            if (!ocarinaSynth) {
+                const reverb = new Tone.Reverb({ decay: 1.8, wet: 0.25 }).toDestination();
+                ocarinaSynth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.08, decay: 0.15, sustain: 0.55, release: 0.4 }
+                }).connect(reverb);
+                applyBgmVolume(bgmVolume);
+            }
+            if (!clickSynth) {
+                clickSynth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.005, decay: 0.05, sustain: 0.0, release: 0.05 }
+                }).toDestination();
+                clickSynth.volume.value = -14;
+            }
+        }
+
+        function updateBgmButton() {
+            const label = document.getElementById('bgm-status-text');
+            if (label) label.textContent = bgmPlaying ? 'Musik: Aktif' : 'Musik: Mati';
+        }
+
+        function stopBgm() {
+            if (bgmLoop) { bgmLoop.stop(); bgmLoop.dispose(); bgmLoop = null; }
+            if (typeof Tone !== 'undefined' && Tone.Transport) Tone.Transport.stop();
+            if (customAudioEl) { customAudioEl.pause(); customAudioEl.currentTime = 0; }
+            bgmPlaying = false;
+            updateBgmButton();
+        }
+
+        async function startBgm() {
+            if (appearance.bgmTrack === 'off') {
+                stopBgm();
+                return;
+            }
+            if (appearance.bgmTrack === 'custom') {
+                const dataUrl = await idbGet('custom_audio_m4a');
+                if (!dataUrl) {
+                    showToast('Belum ada file .m4a yang diupload Admin.', 'error');
+                    return;
+                }
+                stopBgm();
+                customAudioEl = new Audio(dataUrl);
+                customAudioEl.loop = true;
+                customAudioEl.volume = bgmVolume / 100;
+                await customAudioEl.play().catch(() => {});
+                bgmPlaying = true;
+                updateBgmButton();
+                return;
+            }
+            if (typeof Tone === 'undefined') return;
+            await Tone.start();
+            ensureToneInstruments();
+            stopBgm();
+            const melodies = {
+                suikoden: { bpm: 112, notes: ['C5', 'D5', 'E5', 'G5', 'A5', 'G5', 'E5', 'D5', 'E5', 'C5', 'A4', 'C5', 'D5', 'G4', null, 'G4'] },
+                zelda: { bpm: 96, notes: ['B4', 'D5', 'A4', 'G4', 'A4', 'B4', 'D5', 'A4', null, 'B4', 'D5', 'A5', 'G5', 'D5', null, null] },
+                ambient: { bpm: 80, notes: ['C4', 'E4', 'G4', 'B4', 'A4', 'E4', 'F4', 'A4'] }
+            };
+            const selected = melodies[appearance.bgmTrack] || melodies.suikoden;
+            Tone.Transport.bpm.value = selected.bpm;
+            let idx = 0;
+            bgmLoop = new Tone.Loop((time) => {
+                const note = selected.notes[idx % selected.notes.length];
+                if (note) ocarinaSynth.triggerAttackRelease(note, '8n', time);
+                idx++;
+            }, '4n').start(0);
+            Tone.Transport.start();
+            bgmPlaying = true;
+            updateBgmButton();
+        }
+
+        function toggleBgm() {
+            if (bgmPlaying) stopBgm();
+            else startBgm();
+        }
+
+        function handleBgmTrackChange(val) {
+            appearance.bgmTrack = val;
+            saveAppearance();
+            if (bgmPlaying) startBgm();
+            showToast('Pilihan lagu diperbarui.', 'success');
+        }
+
+        function handleSfxToggleChange(val) {
+            appearance.sfxEnabled = val;
+            saveAppearance();
+            showToast(`Efek klik tombol: ${val === 'on' ? 'Aktif' : 'Mati'}`, 'info');
+        }
+
+        function handleCustomAudioUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async ev => {
+                await saveLocalBig('custom_audio_m4a', ev.target.result);
+                appearance.customAudioName = file.name;
+                appearance.bgmTrack = 'custom';
+                saveAppearance();
+                applyAppearance();
+                showToast(`Audio "${file.name}" berhasil disimpan!`, 'success');
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        async function resetCustomAudio() {
+            await idbSet('custom_audio_m4a', '');
+            appearance.customAudioName = '';
+            if (appearance.bgmTrack === 'custom') appearance.bgmTrack = 'suikoden';
+            stopBgm();
+            saveAppearance();
+            applyAppearance();
+            showToast('Audio kustom dihapus.', 'info');
+        }
+
+        document.addEventListener('click', (e) => {
+            if (appearance.sfxEnabled === 'off') return;
+            const target = e.target.closest('button, label');
+            if (!target || target.id === 'btn-bgm-toggle') return;
+            if (typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state === 'running') {
+                    ensureToneInstruments();
+                    clickSynth.triggerAttackRelease('C6', '32n');
+                }
+            } catch (_) {}
+        });
+
         function handleBackgroundUpload(e) {
             const file = e.target.files[0];
             if (!file) return;
@@ -992,7 +1215,8 @@
             showToast('Tema warna berhasil diperbarui!', 'success');
         }
         function resetAppearance() {
-            appearance = { bgImage: '', font: "'Inter', sans-serif", theme: 'default' };
+            appearance = { bgImage: '', font: "'Inter', sans-serif", theme: 'default', bgmTrack: 'suikoden', sfxEnabled: 'on', customAudioName: '' };
+            stopBgm();
             saveAppearance();
             applyAppearance();
             showToast('Tampilan dikembalikan ke pengaturan awal.', 'info');
@@ -1963,6 +2187,7 @@
 
         // ==================== INIT ====================
         loadAllData();
+        applyBgmVolume(bgmVolume);
         restoreSession();
         (async () => {
             try {
