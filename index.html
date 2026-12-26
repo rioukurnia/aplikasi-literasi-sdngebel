@@ -41,23 +41,30 @@
     <!-- ==================== TOAST NOTIFICATION ==================== -->
     <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
 
-    <!-- ==================== INDIKATOR STATUS CLOUD ==================== -->
-    <div id="cloud-status-badge" class="fixed bottom-4 left-4 z-[9998] px-3 py-1.5 rounded-full text-[11px] font-bold shadow-md bg-slate-800/85 text-white backdrop-blur-sm flex items-center gap-1.5 transition-all">
+    <!-- ==================== INDIKATOR STATUS CLOUD (HANYA GURU/ADMIN) ==================== -->
+    <div id="cloud-status-badge" class="hidden fixed bottom-4 left-4 z-[9998] px-3 py-1.5 rounded-full text-[11px] font-bold shadow-md bg-slate-800/85 text-white backdrop-blur-sm flex items-center gap-1.5 transition-all">
         <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
         <span id="cloud-status-text">Menyambung Cloud...</span>
     </div>
 
-    <!-- ==================== TOMBOL KONTROL MUSIK & VOLUME MINIMALIS ==================== -->
-    <div id="bgm-control-bar" class="fixed bottom-4 right-4 z-[9998] flex items-center gap-2 px-3 py-1.5 rounded-full shadow-md bg-white/90 backdrop-blur-sm border border-slate-200 transition-all">
-        <button id="btn-bgm-toggle" type="button" onclick="toggleBgm()" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1 transition-all">
-            <span>🎵</span>
-            <span id="bgm-status-text">Musik: Mati</span>
-        </button>
-        <div class="flex items-center gap-1.5 pl-1 border-l border-slate-200">
-            <span id="bgm-vol-icon" class="text-[11px] text-slate-500">🔊</span>
-            <input id="bgm-volume-slider" type="range" min="0" max="100" value="35" oninput="handleBgmVolumeChange(this.value)" aria-label="Volume Musik" class="w-16 sm:w-20 h-1 accent-indigo-600 cursor-pointer">
-            <span id="bgm-vol-text" class="text-[10px] font-bold text-slate-500 w-7 text-right">35%</span>
+    <!-- ==================== TOMBOL KONTROL MUSIK & VOLUME (POP-UP DI HP, BAR DI DESKTOP) ==================== -->
+    <div id="bgm-control-bar" class="fixed bottom-4 right-4 z-[9998] flex flex-col items-end gap-2">
+        <!-- Pop-up Panel Musik & Volume (Otomatis terbuka di desktop, toggle di HP) -->
+        <div id="bgm-popup-panel" class="hidden sm:flex items-center gap-2 px-3 py-2 rounded-2xl sm:rounded-full shadow-xl sm:shadow-md bg-white/95 backdrop-blur-sm border border-slate-200 transition-all fade-in">
+            <button id="btn-bgm-toggle" type="button" onclick="toggleBgm()" class="px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-1 transition-all whitespace-nowrap">
+                <span>🎵</span>
+                <span id="bgm-status-text">Musik: Mati</span>
+            </button>
+            <div class="flex items-center gap-1.5 pl-2 border-l border-slate-200">
+                <span id="bgm-vol-icon" class="text-[11px] text-slate-500">🔊</span>
+                <input id="bgm-volume-slider" type="range" min="0" max="100" value="35" oninput="handleBgmVolumeChange(this.value)" aria-label="Volume Musik" class="w-16 sm:w-20 h-1 accent-indigo-600 cursor-pointer">
+                <span id="bgm-vol-text" class="text-[10px] font-bold text-slate-500 w-7 text-right">35%</span>
+            </div>
         </div>
+        <!-- Tombol Bulat Pop-up Khusus HP -->
+        <button id="btn-bgm-fab" type="button" onclick="toggleBgmPopup()" aria-label="Pengaturan Musik & Volume" class="sm:hidden w-11 h-11 rounded-full shadow-lg bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center text-lg border-2 border-white transition-all active:scale-95">
+            <span id="bgm-fab-icon">🎵</span>
+        </button>
     </div>
 
     <!-- ==================== MODAL LIHAT BACAAN ==================== -->
@@ -1105,7 +1112,31 @@
         function updateBgmButton() {
             const label = document.getElementById('bgm-status-text');
             if (label) label.textContent = bgmPlaying ? 'Musik: Aktif' : 'Musik: Mati';
+            const fab = document.getElementById('btn-bgm-fab');
+            if (fab) {
+                fab.classList.toggle('bg-emerald-600', bgmPlaying);
+                fab.classList.toggle('hover:bg-emerald-700', bgmPlaying);
+                fab.classList.toggle('bg-indigo-600', !bgmPlaying);
+                fab.classList.toggle('hover:bg-indigo-700', !bgmPlaying);
+            }
         }
+
+        function toggleBgmPopup() {
+            const panel = document.getElementById('bgm-popup-panel');
+            if (!panel) return;
+            panel.classList.toggle('hidden');
+            panel.classList.toggle('flex');
+        }
+
+        document.addEventListener('click', (e) => {
+            const bar = document.getElementById('bgm-control-bar');
+            const panel = document.getElementById('bgm-popup-panel');
+            if (!bar || !panel || window.innerWidth >= 640) return;
+            if (!bar.contains(e.target) && !panel.classList.contains('hidden')) {
+                panel.classList.add('hidden');
+                panel.classList.remove('flex');
+            }
+        });
 
         function stopBgm() {
             if (bgmLoop) { bgmLoop.stop(); bgmLoop.dispose(); bgmLoop = null; }
@@ -2175,6 +2206,10 @@
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', id !== appId);
             });
+            const cloudBadge = document.getElementById('cloud-status-badge');
+            if (cloudBadge) {
+                cloudBadge.classList.toggle('hidden', appId !== 'guru-app');
+            }
         }
         function switchLoginTab(role) {
             const tabs = ['siswa', 'ortu', 'guru'];
