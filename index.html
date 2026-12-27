@@ -913,6 +913,26 @@
             return String(story?.content || story?.teks || story?.isi || '').trim();
         }
 
+        function getLevelRank(level) {
+            const lv = String(level || '').trim().toLowerCase();
+            if (lv.includes('pemula') || lv.includes('dasar')) return 1;
+            if (lv.includes('menengah') || lv.includes('sedang')) return 2;
+            if (lv.includes('mahir') || lv.includes('lanjut')) return 3;
+            return 99;
+        }
+
+        function sortStoriesByKelasAndLevel(list) {
+            return [...list].sort((a, b) => {
+                const ka = parseInt((String(a?.kelas || '').match(/[1-6]/) || ['9'])[0], 10);
+                const kb = parseInt((String(b?.kelas || '').match(/[1-6]/) || ['9'])[0], 10);
+                if (ka !== kb) return ka - kb;
+                const la = getLevelRank(a?.level);
+                const lb = getLevelRank(b?.level);
+                if (la !== lb) return la - lb;
+                return String(a?.title || '').localeCompare(String(b?.title || ''), 'id');
+            });
+        }
+
         function getStoryImage(story) {
             if (story && story.image) return story.image;
             const safeTitle = String(story?.title || 'Cerita Literasi').replace(/[<>&"]/g, '');
@@ -1341,7 +1361,7 @@
         // ==================== LOAD & SAVE ====================
         function loadAllData() {
             try {
-                stories = JSON.parse(localStorage.getItem(KEYS.STORIES)) || [...DEFAULT_STORIES];
+                stories = sortStoriesByKelasAndLevel(JSON.parse(localStorage.getItem(KEYS.STORIES)) || [...DEFAULT_STORIES]);
                 studentsList = JSON.parse(localStorage.getItem(KEYS.STUDENTS)) || [];
                 teachers = JSON.parse(localStorage.getItem(KEYS.TEACHERS)) || [...DEFAULT_TEACHERS];
                 historyList = JSON.parse(localStorage.getItem(KEYS.HISTORY)) || [];
@@ -1351,7 +1371,7 @@
                     appearance = { ...appearance, ...savedApp };
                 }
             } catch {
-                stories = [...DEFAULT_STORIES];
+                stories = sortStoriesByKelasAndLevel([...DEFAULT_STORIES]);
                 studentsList = [];
                 teachers = [...DEFAULT_TEACHERS];
                 historyList = [];
@@ -1361,22 +1381,24 @@
             applyAppearance();
         }
         function saveStories() {
+            stories = sortStoriesByKelasAndLevel(stories);
             saveLocalBig(KEYS.STORIES, stories);
         }
-        function saveStudents() { localStorage.setItem(KEYS.STUDENTS, JSON.stringify(studentsList)); }
-        function saveTeachers() { localStorage.setItem(KEYS.TEACHERS, JSON.stringify(teachers)); }
-        function saveHistory() { localStorage.setItem(KEYS.HISTORY, JSON.stringify(historyList)); }
-
-        // ==================== SINKRONISASI CLOUD (FIRESTORE) YANG AMAN ====================
+        function saveStudents() {
+            saveLocalBig(KEYS.STUDENTS, studentsList);
+        }
+        function saveTeachers() {
+            saveLocalBig(KEYS.TEACHERS, teachers);
+        }
+        function saveHistory() {
+            saveLocalBig(KEYS.HISTORY, historyList);
+        }
         async function syncStoryToCloud(story) {
             if (!db || !story || !story.id) return;
             try {
                 await db.collection('stories').doc(story.id).set(story, { merge: true });
-                setCloudStatus('connected', 'Cloud Tersambung');
             } catch (e) {
-                console.warn('Gagal sinkron cerita ke Cloud (mode lokal aktif):', e);
-                setCloudStatus('error', 'Gagal Upload ke Cloud');
-                showToast('Gagal kirim cerita ke Cloud. Pastikan Anonymous Auth & Rules aktif.', 'error');
+                console.warn('Gagal sinkron cerita ke Cloud:', e);
             }
         }
         async function deleteStoryFromCloud(storyId) {
@@ -1510,7 +1532,9 @@
             document.getElementById('siswa-home-view').classList.remove('hidden');
             document.getElementById('siswa-quiz-view').classList.add('hidden');
             document.getElementById('siswa-result-view').classList.add('hidden');
-            const list = stories.filter(s => normalizeKelas(s.kelas) === normalizeKelas(currentUser.kelas));
+            const list = sortStoriesByKelasAndLevel(
+                stories.filter(s => normalizeKelas(s.kelas) === normalizeKelas(currentUser.kelas))
+            );
             document.getElementById('siswa-story-count').textContent = list.length;
             const grid = document.getElementById('siswa-stories-grid');
             if (!list.length) {
@@ -1753,7 +1777,9 @@
         }
         function renderTeacherStories() {
             const isAll = currentUser.role === 'admin' || currentUser.kelas === 'SEMUA';
-            const list = isAll ? stories : stories.filter(s => normalizeKelas(s.kelas) === normalizeKelas(currentUser.kelas));
+            const list = sortStoriesByKelasAndLevel(
+                isAll ? stories : stories.filter(s => normalizeKelas(s.kelas) === normalizeKelas(currentUser.kelas))
+            );
             const el = document.getElementById('guru-stories-list');
             if (!list.length) {
                 el.innerHTML = `<div class="col-span-full text-center text-slate-400 text-sm py-6">Belum ada bacaan untuk kelas ini.</div>`;
@@ -2182,8 +2208,14 @@
 
             const stuEl = document.getElementById('admin-student-list');
             if (stuEl) {
-                stuEl.innerHTML = studentsList.length
-                    ? studentsList.map(s => {
+                const sortedStudents = [...studentsList].sort((a, b) => {
+                    const ka = parseInt((String(a.kelas || '').match(/[1-6]/) || ['9'])[0], 10);
+                    const kb = parseInt((String(b.kelas || '').match(/[1-6]/) || ['9'])[0], 10);
+                    if (ka !== kb) return ka - kb;
+                    return String(a.nama || '').localeCompare(String(b.nama || ''), 'id');
+                });
+                stuEl.innerHTML = sortedStudents.length
+                    ? sortedStudents.map(s => {
                         const nisVal = s.nisn || s.nis || '-';
                         return `
                             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
@@ -2349,7 +2381,7 @@
                             idbMap.get(s.id).image = s.image;
                         }
                     });
-                    stories = Array.from(idbMap.values());
+                    stories = sortStoriesByKelasAndLevel(Array.from(idbMap.values()));
                 }
                 if (idbApp && typeof idbApp === 'object') {
                     appearance = { ...appearance, ...idbApp };
