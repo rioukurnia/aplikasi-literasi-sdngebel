@@ -926,12 +926,13 @@
                 const ka = parseInt((String(a?.kelas || '').match(/[1-6]/) || ['9'])[0], 10);
                 const kb = parseInt((String(b?.kelas || '').match(/[1-6]/) || ['9'])[0], 10);
                 if (ka !== kb) return ka - kb;
+                const hasManualA = typeof a?.order === 'number';
+                const hasManualB = typeof b?.order === 'number';
+                if (hasManualA && hasManualB && a.order !== b.order) return a.order - b.order;
                 const la = getLevelRank(a?.level);
                 const lb = getLevelRank(b?.level);
                 if (la !== lb) return la - lb;
-                const oa = typeof a?.order === 'number' ? a.order : 9999;
-                const ob = typeof b?.order === 'number' ? b.order : 9999;
-                if (oa !== ob) return oa - ob;
+                if (a?.order !== b?.order) return (a?.order ?? 9999) - (b?.order ?? 9999);
                 return String(a?.title || '').localeCompare(String(b?.title || ''), 'id');
             });
         }
@@ -940,10 +941,9 @@
             const target = stories.find(s => s.id === id);
             if (!target) return;
             const targetKelas = normalizeKelas(target.kelas);
-            const targetLevel = getLevelRank(target.level);
 
             const group = sortStoriesByKelasAndLevel(
-                stories.filter(s => normalizeKelas(s.kelas) === targetKelas && getLevelRank(s.level) === targetLevel)
+                stories.filter(s => normalizeKelas(s.kelas) === targetKelas)
             );
             const idx = group.findIndex(s => s.id === id);
             const swapIdx = idx + direction;
@@ -1815,8 +1815,8 @@
                 return;
             }
             el.innerHTML = list.map((s, idx) => {
-                const prevSameGroup = idx > 0 && normalizeKelas(list[idx - 1].kelas) === normalizeKelas(s.kelas) && getLevelRank(list[idx - 1].level) === getLevelRank(s.level);
-                const nextSameGroup = idx < list.length - 1 && normalizeKelas(list[idx + 1].kelas) === normalizeKelas(s.kelas) && getLevelRank(list[idx + 1].level) === getLevelRank(s.level);
+                const prevSameGroup = idx > 0 && normalizeKelas(list[idx - 1].kelas) === normalizeKelas(s.kelas);
+                const nextSameGroup = idx < list.length - 1 && normalizeKelas(list[idx + 1].kelas) === normalizeKelas(s.kelas);
                 return `
                 <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 flex flex-col justify-between gap-3">
                     <div>
