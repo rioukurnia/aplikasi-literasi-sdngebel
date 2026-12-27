@@ -929,8 +929,37 @@
                 const la = getLevelRank(a?.level);
                 const lb = getLevelRank(b?.level);
                 if (la !== lb) return la - lb;
+                const oa = typeof a?.order === 'number' ? a.order : 9999;
+                const ob = typeof b?.order === 'number' ? b.order : 9999;
+                if (oa !== ob) return oa - ob;
                 return String(a?.title || '').localeCompare(String(b?.title || ''), 'id');
             });
+        }
+
+        function moveStoryOrder(id, direction) {
+            const target = stories.find(s => s.id === id);
+            if (!target) return;
+            const targetKelas = normalizeKelas(target.kelas);
+            const targetLevel = getLevelRank(target.level);
+
+            const group = sortStoriesByKelasAndLevel(
+                stories.filter(s => normalizeKelas(s.kelas) === targetKelas && getLevelRank(s.level) === targetLevel)
+            );
+            const idx = group.findIndex(s => s.id === id);
+            const swapIdx = idx + direction;
+            if (idx < 0 || swapIdx < 0 || swapIdx >= group.length) return;
+
+            const temp = group[idx];
+            group[idx] = group[swapIdx];
+            group[swapIdx] = temp;
+
+            group.forEach((s, i) => {
+                s.order = i + 1;
+                syncStoryToCloud(s);
+            });
+            saveStories();
+            renderTeacherStories();
+            showToast('Posisi cerita berhasil diperbarui!', 'success');
         }
 
         function getStoryImage(story) {
@@ -1785,13 +1814,22 @@
                 el.innerHTML = `<div class="col-span-full text-center text-slate-400 text-sm py-6">Belum ada bacaan untuk kelas ini.</div>`;
                 return;
             }
-            el.innerHTML = list.map(s => `
+            el.innerHTML = list.map((s, idx) => {
+                const prevSameGroup = idx > 0 && normalizeKelas(list[idx - 1].kelas) === normalizeKelas(s.kelas) && getLevelRank(list[idx - 1].level) === getLevelRank(s.level);
+                const nextSameGroup = idx < list.length - 1 && normalizeKelas(list[idx + 1].kelas) === normalizeKelas(s.kelas) && getLevelRank(list[idx + 1].level) === getLevelRank(s.level);
+                return `
                 <div class="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 flex flex-col justify-between gap-3">
                     <div>
                         <img src="${getStoryImage(s)}" alt="${s.title || 'Cerita'}" class="w-full h-32 object-cover rounded-xl mb-3 bg-white border border-slate-100">
-                        <div class="flex items-center gap-1.5 mb-2">
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${normalizeKelas(s.kelas)}</span>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">${s.level || 'Pemula'}</span>
+                        <div class="flex items-center justify-between gap-1.5 mb-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${normalizeKelas(s.kelas)}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">${s.level || 'Pemula'}</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="moveStoryOrder('${s.id}', -1)" ${prevSameGroup ? '' : 'disabled'} title="Geser Naik / Ke Kiri" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-30 transition">↑</button>
+                                <button type="button" onclick="moveStoryOrder('${s.id}', 1)" ${nextSameGroup ? '' : 'disabled'} title="Geser Turun / Ke Kanan" class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-slate-700 text-[11px] font-bold hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-30 transition">↓</button>
+                            </div>
                         </div>
                         <h5 class="font-extrabold text-slate-800 text-sm">${s.title}</h5>
                         <p class="text-[11px] text-slate-500 mt-1">${(s.questions || []).length} soal pilihan ganda</p>
@@ -1802,7 +1840,8 @@
                         <button onclick="deleteStory('${s.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold hover:bg-rose-100">Hapus</button>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
         function renderTeacherResults() {
             const isAdmin = currentUser.role === 'admin';
